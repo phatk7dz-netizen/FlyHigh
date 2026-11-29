@@ -1,0 +1,1 @@
+<?php $title = 'Quản trị'; require __DIR__ . '/../layouts/header.php'; ?><h1>Admin Dashboard</h1><p>Xin chào <?= htmlspecialchars($_SESSION['user']['name'] ?? '') ?>.</p><?php require __DIR__ . '/../layouts/footer.php'; ?>

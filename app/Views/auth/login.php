@@ -1,0 +1,1 @@
+<?php $title = 'Đăng nhập'; require __DIR__ . '/../layouts/header.php'; ?><h1>Đăng nhập</h1><form method="post"><input name="email" type="email" placeholder="Email" required><input name="password" type="password" placeholder="Mật khẩu" required><button>Đăng nhập</button></form><a href="/register">Tạo tài khoản</a><?php require __DIR__ . '/../layouts/footer.php'; ?>

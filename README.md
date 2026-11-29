@@ -1,29 +1,39 @@
-# FlyHigh database model
+# FlyHigh
 
-Ứng dụng dùng PDO để kết nối MySQL database `flyhigh`.
+Website dat tour du lich viet bang PHP thuan theo mo hinh MVC, PDO va MySQL.
 
-## Chạy thử
+## Cau truc
 
-1. Bật Apache/MySQL trong XAMPP và đảm bảo database `flyhigh` đã tồn tại.
-2. Nếu cần, đặt các biến `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` trong môi trường PHP. Mặc định là `127.0.0.1:3306`, user `root`, mật khẩu rỗng.
-3. Chạy tại thư mục dự án:
+- `app/Controllers`: xu ly nghiep vu.
+- `app/Models`: truy van database bang PDO prepared statements.
+- `app/Views`: giao dien.
+- `routes/web.php`: dinh tuyen GET/POST.
+- `config/database.php`: ket noi database `flyhigh`.
+- `tools/db-inspect.php`: kiem tra bang va du lieu.
+
+## Chay du an
+
+1. Khoi dong Apache va MySQL trong XAMPP.
+2. Dam bao database co ten `flyhigh`.
+3. Chay:
 
 ```bash
-php -S localhost:8000
+C:\xampp\php\php.exe -S localhost:8000
 ```
 
-## API cho thành viên nhóm
+Mo `http://localhost:8000`.
 
-- `http://localhost:8000/` — danh sách các bảng.
-- `http://localhost:8000/?table=ten_bang` — cấu trúc cột và tối đa 100 dòng dữ liệu.
-- `http://localhost:8000/?table=ten_bang&limit=20` — giới hạn số dòng trả về.
+## Database da kiem tra
 
-Model dùng trong code PHP:
+Database `flyhigh` ket noi thanh cong va co 27 bang, gom `users`, `roles`, `tours`, `tour_departures`, `bookings` va `payments`.
 
-```php
-$model = new FlyHighModel(Database::connection());
-$tables = $model->tables();
-$data = $model->tableInfo('ten_bang');
-```
+Model da dung dung schema hien tai:
 
-Không commit mật khẩu thật; chỉ dùng `.env.example` làm mẫu cấu hình.
+- User: `full_name`, `role_id`, `email`, `password`, `status`.
+- Tour: `name`, `destination_id`, `description`, `status`.
+
+## Luong hien tai
+
+Trang chu -> dang ky/dang nhap -> phan quyen -> danh sach tour -> chi tiet tour -> admin dashboard.
+
+PHP XAMPP 8.0 da duoc kiem tra syntax cho toan bo file PHP.

@@ -1,21 +1,24 @@
 <?php
 declare(strict_types=1);
 
-require_once __DIR__ . '/Model/FlyHighModel.php';
-
-header('Content-Type: application/json; charset=utf-8');
-
-try {
-    $model = new FlyHighModel(Database::connection());
-    $table = isset($_GET['table']) ? trim((string) $_GET['table']) : '';
-
-    if ($table === '') {
-        echo json_encode(['database' => getenv('DB_NAME') ?: 'flyhigh', 'tables' => $model->tables()], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
-    } else {
-        $limit = isset($_GET['limit']) ? (int) $_GET['limit'] : 100;
-        echo json_encode($model->tableInfo($table, $limit), JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
-    }
-} catch (Throwable $exception) {
-    http_response_code(500);
-    echo json_encode(['error' => $exception->getMessage()], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+session_start();
+require_once __DIR__ . '/config/database.php';
+foreach (glob(__DIR__ . '/app/Controllers/*.php') as $file) {
+    require_once $file;
 }
+
+$path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+$path = rtrim($path, '/') ?: '/';
+$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+
+foreach (require __DIR__ . '/routes/web.php' as [$verb, $pattern, $handler]) {
+    $regex = '#^' . preg_replace('#\{[^/]+\}#', '([^/]+)', $pattern) . '$#';
+    if ($verb !== $method || !preg_match($regex, $path, $matches)) continue;
+    [$class, $action] = explode('@', $handler, 2);
+    array_shift($matches);
+    (new $class)->{$action}(...array_map('urldecode', $matches));
+    exit;
+}
+
+http_response_code(404);
+echo 'Pagina khong ton tai';
