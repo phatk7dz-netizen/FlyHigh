@@ -111,7 +111,9 @@ CREATE TABLE IF NOT EXISTS `bookings` (
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   CONSTRAINT `fk_bookings_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`),
-  CONSTRAINT `fk_bookings_departure` FOREIGN KEY (`departure_id`) REFERENCES `tour_departures` (`id`)
+  CONSTRAINT `fk_bookings_departure` FOREIGN KEY (`departure_id`) REFERENCES `tour_departures` (`id`),
+  CONSTRAINT `chk_bookings_guest_count` CHECK (`adult_count` + `child_count` > 0),
+  CONSTRAINT `chk_bookings_amounts` CHECK (`total_amount` >= 0 AND `deposit_amount` >= 0 AND `remaining_amount` >= 0)
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS `booking_passengers` (
@@ -166,7 +168,9 @@ CREATE TABLE IF NOT EXISTS `payments` (
   `method` VARCHAR(50) NULL,
   `status` VARCHAR(30) NOT NULL DEFAULT 'pending',
   `due_at` DATETIME NULL,
-  CONSTRAINT `fk_payments_booking` FOREIGN KEY (`booking_id`) REFERENCES `bookings` (`id`)
+  CONSTRAINT `fk_payments_booking` FOREIGN KEY (`booking_id`) REFERENCES `bookings` (`id`),
+  UNIQUE KEY `uq_payments_booking_type` (`booking_id`, `payment_type`),
+  CONSTRAINT `chk_payments_amount` CHECK (`amount` >= 0)
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS `payment_transactions` (
@@ -293,7 +297,8 @@ CREATE TABLE IF NOT EXISTS `user_preferences` (
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT `fk_preferences_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_preferences_category` FOREIGN KEY (`category_id`) REFERENCES `categories` (`id`),
-  CONSTRAINT `fk_preferences_destination` FOREIGN KEY (`destination_id`) REFERENCES `destinations` (`id`)
+  CONSTRAINT `fk_preferences_destination` FOREIGN KEY (`destination_id`) REFERENCES `destinations` (`id`),
+  CONSTRAINT `chk_preferences_price_range` CHECK (`min_price` IS NULL OR `max_price` IS NULL OR `min_price` <= `max_price`)
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS `reviews` (
@@ -303,7 +308,9 @@ CREATE TABLE IF NOT EXISTS `reviews` (
   `content` TEXT NULL,
   `status` VARCHAR(30) NOT NULL DEFAULT 'visible',
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  CONSTRAINT `fk_reviews_booking` FOREIGN KEY (`booking_id`) REFERENCES `bookings` (`id`)
+  CONSTRAINT `fk_reviews_booking` FOREIGN KEY (`booking_id`) REFERENCES `bookings` (`id`),
+  UNIQUE KEY `uq_reviews_booking` (`booking_id`),
+  CONSTRAINT `chk_reviews_rating` CHECK (`rating` BETWEEN 1 AND 5)
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS `review_reports` (

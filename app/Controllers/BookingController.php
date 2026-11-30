@@ -77,7 +77,7 @@ final class BookingController
             } else {
                 try {
                     $booking = (new Booking($db))->create($this->userId(), (int)$id,
-                        [$contactName, $phone, $email], $passengers, (int)$adults, 'FH-' . strtoupper($nonce));
+                    [$contactName, $phone, $email], $passengers, (int)$adults, 'FH-' . strtoupper($nonce));
                     flash('success', 'Đã gửi đơn đặt tour.');
                     redirect('/bookings/' . $booking);
                 } catch (DomainException $exception) {

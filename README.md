@@ -47,7 +47,7 @@ php -d "session.save_path=$env:TEMP" -S localhost:8000 -t public
 
 ## Database
 
-- `database/flyhigh_schema.sql`: tạo 29 bảng theo ERD `FlyHigh_ERD_Completed.drawio`, không xóa bảng và không chèn dữ liệu tour mẫu.
+- `database/flyhigh_schema.sql`: tạo 29 bảng theo các chức năng FlyHigh, không xóa bảng và không chèn dữ liệu tour mẫu.
 - `database/seed_roles.sql`: tạo ba role hệ thống `customer`, `staff`, `admin` để đăng ký/đăng nhập phân quyền hoạt động.
 - `database/seed_demo_tours.sql`: dữ liệu tour và lịch khởi hành mẫu để thử luồng khách hàng trên máy phát triển.
 
