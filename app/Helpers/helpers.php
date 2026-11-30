@@ -17,11 +17,52 @@ function csrf_token(): string
 function csrf_field(): string { return '<input type="hidden" name="_csrf" value="' . e(csrf_token()) . '">'; }
 function verify_csrf(): void
 {
-    $valid = isset($_SESSION['_csrf'], $_POST['_csrf']) && hash_equals($_SESSION['_csrf'], (string)$_POST['_csrf']);
+    $valid = isset($_SESSION['_csrf']) && is_string($_POST['_csrf'] ?? null) && hash_equals($_SESSION['_csrf'], $_POST['_csrf']);
     if (!$valid) { http_response_code(403); require __DIR__ . '/../Views/errors/403.php'; exit; }
 }
 function view(string $name, array $data = []): void
 {
     extract($data, EXTR_SKIP);
     require __DIR__ . '/../Views/' . $name . '.php';
+}
+
+function input_text(array $input, string $key, bool $trim = true): string
+{
+    $value = $input[$key] ?? '';
+    return is_string($value) ? ($trim ? trim($value) : $value) : '';
+}
+
+function text_fits(string $value, int $limit): bool
+{
+    return preg_match('/\A.{0,' . $limit . '}\z/us', $value) === 1;
+}
+
+function valid_phone(string $phone): bool
+{
+    $digits = preg_replace('/[^0-9]/', '', $phone);
+    return strlen($phone) <= 30 && strlen($digits) >= 8 && strlen($digits) <= 15
+        && preg_match('/^\+?[0-9 ().-]+$/D', $phone) === 1;
+}
+
+function money(string|int|float $amount): string
+{
+    $number = (float)$amount;
+    return number_format($number, floor($number) === $number ? 0 : 2, ',', '.') . ' ₫';
+}
+
+function format_date(string $date): string
+{
+    return implode('/', array_reverse(explode('-', $date)));
+}
+
+function status_label(?string $status): string
+{
+    return match ($status) {
+        'pending' => 'Chờ xử lý', 'confirmed' => 'Đã xác nhận',
+        'unpaid' => 'Chưa thanh toán', 'paid' => 'Đã thanh toán',
+        'partial', 'partially_paid' => 'Đã thanh toán một phần',
+        'cancelled', 'canceled' => 'Đã hủy', 'completed' => 'Hoàn tất',
+        'expired' => 'Hết hạn', 'approved' => 'Đã duyệt', 'rejected' => 'Đã từ chối',
+        'refunded' => 'Đã hoàn tiền', default => $status ?? 'Chưa cập nhật',
+    };
 }

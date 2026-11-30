@@ -1,7 +1,6 @@
 <?php
 declare(strict_types=1);
 
-// Tự nhận diện thư mục gốc khi chạy bằng Laragon hoặc PHP built-in server.
 function base_url(string $path = ''): string
 {
     $scriptDirectory = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/'));
@@ -11,6 +10,9 @@ function base_url(string $path = ''): string
 
 function asset_url(string $path): string
 {
+    $public = realpath(__DIR__ . '/../public');
+    $documentRoot = realpath($_SERVER['DOCUMENT_ROOT'] ?? '');
     $script = str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? '');
-    return base_url(str_ends_with($script, '/public/index.php') ? 'assets/' . ltrim($path, '/') : 'public/assets/' . ltrim($path, '/'));
+    $assetRoot = $public === $documentRoot || str_ends_with($script, '/public/index.php') ? 'assets/' : 'public/assets/';
+    return base_url($assetRoot . ltrim($path, '/'));
 }

@@ -1,5 +1,7 @@
--- Dữ liệu hệ thống tối thiểu để đăng nhập/đăng ký hoạt động.
--- Chạy sau flyhigh_schema.sql.
-USE `flyhigh`;
-INSERT INTO `roles` (`name`) VALUES ('customer'), ('staff'), ('admin')
-ON DUPLICATE KEY UPDATE `name` = VALUES(`name`);
+USE flyhigh;
+
+INSERT INTO roles (name)
+SELECT seed.name FROM (
+    SELECT 'customer' AS name UNION ALL SELECT 'staff' UNION ALL SELECT 'admin'
+) seed
+WHERE NOT EXISTS (SELECT 1 FROM roles r WHERE r.name = seed.name);
