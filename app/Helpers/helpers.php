@@ -20,6 +20,19 @@ function verify_csrf(): void
     $valid = isset($_SESSION['_csrf'], $_POST['_csrf']) && hash_equals($_SESSION['_csrf'], (string)$_POST['_csrf']);
     if (!$valid) { http_response_code(403); require __DIR__ . '/../Views/errors/403.php'; exit; }
 }
+function regenerate_csrf_token(): void
+{
+    $_SESSION['_csrf'] = bin2hex(random_bytes(32));
+}
+function destroy_session(): void
+{
+    $_SESSION = [];
+    if (ini_get('session.use_cookies')) {
+        $params = session_get_cookie_params();
+        setcookie(session_name(), '', time() - 42000, $params['path'], $params['domain'], (bool) $params['secure'], (bool) $params['httponly']);
+    }
+    session_destroy();
+}
 function view(string $name, array $data = []): void
 {
     extract($data, EXTR_SKIP);

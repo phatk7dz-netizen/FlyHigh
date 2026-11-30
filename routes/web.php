@@ -5,6 +5,8 @@ return [
     ['GET', '/', 'HomeController@index'],
     ['GET', '/login', 'AuthController@showLogin'], ['POST', '/login', 'AuthController@login'],
     ['GET', '/register', 'AuthController@showRegister'], ['POST', '/register', 'AuthController@register'],
+    ['GET', '/register/verify', 'AuthController@showVerifyRegistration'], ['POST', '/register/verify', 'AuthController@verifyRegistration'],
+    ['POST', '/register/resend-otp', 'AuthController@resendRegistrationOtp'],
     ['POST', '/logout', 'AuthController@logout'],
     ['GET', '/tours', 'TourController@index'], ['GET', '/tour/{id}', 'TourController@show'],
     ['GET', '/admin/dashboard', 'AdminController@index'],
