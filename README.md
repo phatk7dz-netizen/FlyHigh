@@ -40,6 +40,18 @@ Mở `http://localhost:8000`. Với Laragon, có thể trỏ document root vào 
 `/`, `/tours`, `/tour/{id}`, `/login`, `/register`, `/logout`, `/admin/dashboard`, `/staff/dashboard`.
 Các route module như `/bookings`, `/vehicles`, `/payments` đã có controller/model/view placeholder để nhóm tiếp tục triển khai.
 
+## Database
+
+- `database/flyhigh_schema.sql`: tạo 29 bảng theo ERD `FlyHigh_ERD_Completed.drawio`, không xóa bảng và không chèn dữ liệu tour mẫu.
+- `database/seed_roles.sql`: tạo ba role hệ thống `customer`, `staff`, `admin` để đăng ký/đăng nhập phân quyền hoạt động.
+
+Chạy theo thứ tự:
+
+```bash
+mysql -u root -p < database/flyhigh_schema.sql
+mysql -u root -p < database/seed_roles.sql
+```
+
 ## Bảo mật
 
 Form POST có CSRF token, mật khẩu dùng `password_hash/password_verify`, truy vấn dữ liệu dùng prepared statement. Không commit mật khẩu thật hoặc file `.env` lên Git.
