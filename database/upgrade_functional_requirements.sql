@@ -18,12 +18,11 @@ ON DUPLICATE KEY UPDATE `setting_key` = VALUES(`setting_key`);
 CREATE INDEX `idx_users_role_status` ON `users` (`role_id`, `status`);
 CREATE INDEX `idx_tours_status_category_destination` ON `tours` (`status`, `category_id`, `destination_id`);
 CREATE INDEX `idx_departures_status_dates` ON `tour_departures` (`status`, `departure_date`, `booking_deadline`);
-CREATE INDEX `idx_bookings_user_created` ON `bookings` (`user_id`, `created_at`);
 CREATE INDEX `idx_bookings_status_payment` ON `bookings` (`status`, `payment_status`);
 CREATE INDEX `idx_payments_status_due` ON `payments` (`status`, `due_at`);
 CREATE INDEX `idx_transactions_status_submitted` ON `payment_transactions` (`status`, `submitted_at`);
-CREATE INDEX `idx_cancellations_status_created` ON `cancellation_requests` (`status`, `created_at`);
-CREATE INDEX `idx_support_status_created` ON `support_requests` (`status`, `created_at`);
+CREATE INDEX `idx_cancellations_status` ON `cancellation_requests` (`status`);
+CREATE INDEX `idx_support_status` ON `support_requests` (`status`);
 
 -- Một đơn chỉ được đánh giá một lần; số sao phải nằm trong khoảng 1..5.
 ALTER TABLE `reviews`
