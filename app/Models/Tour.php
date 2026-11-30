@@ -9,7 +9,7 @@ final class Tour
     public function all(string $search = ''): array
     {
         if ($search !== '') {
-            $q = $this->db->prepare('SELECT t.*, d.name AS destination FROM tours t LEFT JOIN destinations d ON d.id = t.destination_id WHERE t.name LIKE :search OR d.name LIKE :search ORDER BY t.id DESC');
+            $q = $this->db->prepare('SELECT t.*, d.name AS destination FROM tours t LEFT JOIN destinations d ON d.id = t.destination_id WHERE t.status = \'active\' AND (t.name LIKE :search OR d.name LIKE :search) ORDER BY t.id DESC');
             $q->execute(['search' => "%{$search}%"]);
             return $q->fetchAll();
         }

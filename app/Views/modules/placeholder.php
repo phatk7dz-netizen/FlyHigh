@@ -1,0 +1,1 @@
+<?php $title = 'Bộ khung chức năng'; require __DIR__ . '/../layouts/header.php'; ?><h1><?= e($module) ?></h1><p>Module đã được khai báo trong kiến trúc MVC và chờ kết nối schema/nghiệp vụ.</p><?php require __DIR__ . '/../layouts/footer.php'; ?>

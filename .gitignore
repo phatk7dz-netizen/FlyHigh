@@ -1,3 +1,6 @@
 .env
 vendor/
 *.log
+uploads/*
+!uploads/.gitkeep
+.env.*
