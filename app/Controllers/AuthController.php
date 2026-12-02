@@ -47,8 +47,9 @@ final class AuthController
         $email = trim((string) ($_POST['email'] ?? ''));
         $phone = trim((string) ($_POST['phone'] ?? ''));
         $password = (string) ($_POST['password'] ?? '');
-        if ($name === '' || strlen($name) > 150 || !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 190 || strlen($password) < 8 || strlen($phone) > 30) {
-            flash('error', 'Thông tin đăng ký không hợp lệ. Mật khẩu cần ít nhất 8 ký tự.');
+        $passwordConfirmation = (string) ($_POST['password_confirmation'] ?? '');
+        if ($name === '' || strlen($name) > 150 || !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 190 || strlen($password) < 8 || strlen($phone) > 30 || !hash_equals($password, $passwordConfirmation)) {
+            flash('error', 'Thông tin đăng ký không hợp lệ. Mật khẩu cần ít nhất 8 ký tự và nhập lại mật khẩu phải trùng khớp.');
             redirect('/register');
         }
         try {

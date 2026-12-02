@@ -17,7 +17,7 @@ Chưa có file SQL trong repository và môi trường kiểm tra hiện tại c
 ## Chạy local
 
 ```bash
-php -S localhost:8000 -t public
+php -S 127.0.0.1:8000 router.php
 ```
 
 Mở `http://localhost:8000`. Với Laragon, có thể trỏ document root vào thư mục `public`; `public/index.php` chuyển request về entry point chung.
