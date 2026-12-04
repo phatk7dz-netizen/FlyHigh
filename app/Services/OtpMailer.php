@@ -7,6 +7,16 @@ final class OtpMailer
 {
     public function sendRegistrationOtp(string $email, string $name, string $otp): void
     {
+        $this->sendOtp($email, $name, $otp, 'registration');
+    }
+
+    public function sendPasswordResetOtp(string $email, string $name, string $otp): void
+    {
+        $this->sendOtp($email, $name, $otp, 'password_reset');
+    }
+
+    private function sendOtp(string $email, string $name, string $otp, string $purpose): void
+    {
         $username = $this->env('SMTP_USERNAME', 'MAIL_USERNAME');
         $password = $this->env('SMTP_PASSWORD', 'MAIL_PASSWORD');
         $from = $this->env('SMTP_FROM_EMAIL', 'MAIL_FROM_ADDRESS', 'MAIL_FROM_EMAIL') ?: $username;
@@ -36,14 +46,21 @@ final class OtpMailer
             $mail->Password = $password;
             $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
             $mail->Port = $port;
+            $mail->Timeout = 8;
+            $mail->SMTPKeepAlive = false;
             $mail->CharSet = PHPMailer::CHARSET_UTF8;
             $mail->SMTPDebug = 0;
             $mail->setFrom($from, (string) (getenv('SMTP_FROM_NAME') ?: 'FlyHigh'));
             $mail->addAddress($email, $name);
             $mail->isHTML(true);
-            $mail->Subject = 'Mã xác minh đăng ký FlyHigh';
-            $mail->Body = '<p>Mã xác minh FlyHigh của bạn là:</p><p style="font-size:24px;font-weight:bold;letter-spacing:4px">' . htmlspecialchars($otp, ENT_QUOTES, 'UTF-8') . '</p><p>Mã có hiệu lực trong 5 phút.</p>';
-            $mail->AltBody = 'Mã xác minh FlyHigh của bạn là: ' . $otp . '. Mã có hiệu lực trong 5 phút.';
+            $isPasswordReset = $purpose === 'password_reset';
+            $mail->Subject = $isPasswordReset ? 'Mã đặt lại mật khẩu FlyHigh' : 'Mã xác minh đăng ký FlyHigh';
+            $intro = $isPasswordReset
+                ? 'Mã đặt lại mật khẩu FlyHigh của bạn là:'
+                : 'Mã xác minh FlyHigh của bạn là:';
+            $mail->Body = '<p>' . $intro . '</p><p style="font-size:24px;font-weight:bold;letter-spacing:4px">'
+                . htmlspecialchars($otp, ENT_QUOTES, 'UTF-8') . '</p><p>Mã có hiệu lực trong 5 phút.</p>';
+            $mail->AltBody = $intro . ' ' . $otp . '. Mã có hiệu lực trong 5 phút.';
             $mail->send();
         } catch (\Throwable $e) {
             $diagnostic = $mail instanceof PHPMailer && $mail->ErrorInfo !== ''
@@ -57,7 +74,7 @@ final class OtpMailer
                 get_class($e),
                 $diagnostic
             ));
-            throw new RuntimeException('Unable to send registration OTP.', 0, $e);
+            throw new RuntimeException('Unable to send OTP.', 0, $e);
         }
     }
 

@@ -9,6 +9,7 @@
         <input id="login-email" name="email" type="email" autocomplete="email" placeholder="Email" required>
         <label for="login-password">Mật khẩu</label>
         <input id="login-password" name="password" type="password" autocomplete="current-password" placeholder="Mật khẩu" required>
+        <p class="auth-forgot-link"><a href="<?= e(base_url('/forgot-password')) ?>">Quên mật khẩu?</a></p>
         <button type="submit">Đăng nhập</button>
     </form>
     <div class="oauth-divider"><span>HOẶC</span></div>

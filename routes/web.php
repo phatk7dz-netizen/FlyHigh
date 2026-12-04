@@ -4,6 +4,10 @@ declare(strict_types=1);
 return [
     ['GET', '/', 'HomeController@index'],
     ['GET', '/login', 'AuthController@showLogin'], ['POST', '/login', 'AuthController@login'],
+    ['GET', '/forgot-password', 'AuthController@showForgotPassword'], ['POST', '/forgot-password', 'AuthController@requestPasswordReset'],
+    ['GET', '/forgot-password/verify', 'AuthController@showPasswordResetOtp'], ['POST', '/forgot-password/verify', 'AuthController@verifyPasswordResetOtp'],
+    ['POST', '/forgot-password/resend-otp', 'AuthController@resendPasswordResetOtp'],
+    ['GET', '/forgot-password/reset', 'AuthController@showNewPasswordForm'], ['POST', '/forgot-password/reset', 'AuthController@updatePasswordFromReset'],
     ['GET', '/register', 'AuthController@showRegister'], ['POST', '/register', 'AuthController@register'],
     ['GET', '/register/verify', 'AuthController@showVerifyRegistration'], ['POST', '/register/verify', 'AuthController@verifyRegistration'],
     ['POST', '/register/resend-otp', 'AuthController@resendRegistrationOtp'],
