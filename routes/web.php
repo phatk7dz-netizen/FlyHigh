@@ -8,6 +8,9 @@ return [
     ['GET', '/register/verify', 'AuthController@showVerifyRegistration'], ['POST', '/register/verify', 'AuthController@verifyRegistration'],
     ['POST', '/register/resend-otp', 'AuthController@resendRegistrationOtp'],
     ['POST', '/logout', 'AuthController@logout'],
+    ['GET', '/auth/google/start', 'GoogleAuthController@start'],
+    ['GET', '/auth/google/callback', 'GoogleAuthController@callback'],
+    ['POST', '/account/google/link', 'GoogleAuthController@startLink'],
     ['GET', '/tours', 'TourController@index'], ['GET', '/tour/{id}', 'TourController@show'],
     ['GET', '/admin/dashboard', 'AdminController@index'],
     // Bộ khung các module; chỉ bật sau khi schema tương ứng được xác nhận.

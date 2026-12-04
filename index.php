@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+ini_set('display_errors', '0');
+
 $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
     || (int) ($_SERVER['SERVER_PORT'] ?? 80) === 443;
 session_set_cookie_params([
@@ -32,13 +34,18 @@ if ($basePath !== '/' && $basePath !== '.' && str_starts_with($path, $basePath))
 $path = rtrim($path, '/') ?: '/';
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
-foreach (require __DIR__ . '/routes/web.php' as [$verb, $pattern, $handler]) {
-    $regex = '#^' . preg_replace('#\{[^/]+\}#', '([^/]+)', $pattern) . '/?$#';
-    if ($verb !== $method || !preg_match($regex, $path, $matches)) continue;
-    [$class, $action] = explode('@', $handler, 2);
-    array_shift($matches);
-    (new $class)->{$action}(...array_map('urldecode', $matches));
-    exit;
-}
+try {
+    foreach (require __DIR__ . '/routes/web.php' as [$verb, $pattern, $handler]) {
+        $regex = '#^' . preg_replace('#\{[^/]+\}#', '([^/]+)', $pattern) . '/?$#';
+        if ($verb !== $method || !preg_match($regex, $path, $matches)) continue;
+        [$class, $action] = explode('@', $handler, 2);
+        array_shift($matches);
+        (new $class)->{$action}(...array_map('urldecode', $matches));
+        exit;
+    }
 
-(new ErrorController())->notFound();
+    (new ErrorController())->notFound();
+} catch (Throwable $e) {
+    error_log(sprintf('Unhandled application exception [%s].', get_class($e)));
+    (new ErrorController())->serverError();
+}

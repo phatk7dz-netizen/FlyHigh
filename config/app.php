@@ -11,6 +11,12 @@ function base_url(string $path = ''): string
 
 function asset_url(string $path): string
 {
-    $script = str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? '');
-    return base_url(str_ends_with($script, '/public/index.php') ? 'assets/' . ltrim($path, '/') : 'public/assets/' . ltrim($path, '/'));
+    $documentRoot = realpath($_SERVER['DOCUMENT_ROOT'] ?? '');
+    $publicRoot = realpath(dirname(__DIR__) . '/public');
+
+    if ($documentRoot !== false && $publicRoot !== false && strcasecmp($documentRoot, $publicRoot) === 0) {
+        return base_url('assets/' . ltrim($path, '/'));
+    }
+
+    return base_url('public/assets/' . ltrim($path, '/'));
 }

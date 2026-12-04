@@ -1,0 +1,11 @@
+Options -Indexes -MultiViews
+RewriteEngine On
+
+# Keep application code and secrets out of the public document tree.
+RewriteRule ^(?:\.git|app|config|database|tools|vendor)(?:/|$) - [F,L,NC]
+RewriteRule ^(?:\.env(?:\..*)?|composer\.(?:json|lock)|README\.md)$ - [F,L,NC]
+
+# Send application routes through the existing MVC front controller.
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.php [QSA,L]

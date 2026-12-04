@@ -12,12 +12,12 @@ Base Code website đặt tour du lịch bằng PHP thuần, MVC, MySQL và PDO.
 
 Ứng dụng đọc các biến môi trường `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`. Mặc định lần lượt là `127.0.0.1`, `3306`, `flyhigh`, `root`, chuỗi rỗng.
 
-Chưa có file SQL trong repository và môi trường kiểm tra hiện tại chưa cung cấp PHP/MySQL, nên không tạo dữ liệu giả hay tự thay đổi schema.
+Ứng dụng dùng PHP và MySQL. Cài mới bằng `database/flyhigh_schema.sql` cùng `database/seed_roles.sql`; với database hiện có, chạy các migration riêng trong `database/migrations/` theo thứ tự tên file. Cấu hình kết nối trong `.env` và không đưa file này lên Git.
 
 ## Chạy local
 
 ```bash
-php -S localhost:8000 -t public
+php -S localhost:8000 -t public public/index.php
 ```
 
 Mở `http://localhost:8000`. Với Laragon, có thể trỏ document root vào thư mục `public`; `public/index.php` chuyển request về entry point chung.
@@ -33,7 +33,7 @@ Mở `http://localhost:8000`. Với Laragon, có thể trỏ document root vào 
 - `app/Middleware`: kiểm tra đăng nhập và vai trò.
 - `config`: cấu hình ứng dụng và PDO.
 - `uploads`: chỗ lưu file upload, không commit file người dùng.
-- `database`: nơi đặt SQL sau khi schema được xác nhận.
+- `database`: schema cài mới, seed role và các migration cho database hiện có.
 
 ## Route
 
@@ -42,7 +42,7 @@ Các route module như `/bookings`, `/vehicles`, `/payments` đã có controller
 
 ## Database
 
-- `database/flyhigh_schema.sql`: tạo 29 bảng theo ERD `FlyHigh_ERD_Completed.drawio`, không xóa bảng và không chèn dữ liệu tour mẫu.
+- `database/flyhigh_schema.sql`: tạo 31 bảng, không xóa bảng và không chèn dữ liệu tour mẫu.
 - `database/seed_roles.sql`: tạo ba role hệ thống `customer`, `staff`, `admin` để đăng ký/đăng nhập phân quyền hoạt động.
 
 Chạy theo thứ tự:

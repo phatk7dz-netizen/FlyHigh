@@ -27,7 +27,9 @@ CREATE TABLE IF NOT EXISTS `users` (
   `role_id` INT UNSIGNED NOT NULL,
   `full_name` VARCHAR(150) NOT NULL,
   `email` VARCHAR(190) NOT NULL UNIQUE,
-  `password` VARCHAR(255) NOT NULL,
+  `password` VARCHAR(255) NULL,
+  `google_id` VARCHAR(255) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  `avatar_url` VARCHAR(512) NULL,
   `birth_date` DATE NULL,
   `gender` VARCHAR(30) NULL,
   `address` VARCHAR(255) NULL,
@@ -36,6 +38,7 @@ CREATE TABLE IF NOT EXISTS `users` (
   `phone` VARCHAR(30) NULL,
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY `uq_users_google_id` (`google_id`),
   CONSTRAINT `fk_users_role` FOREIGN KEY (`role_id`) REFERENCES `roles` (`id`)
 ) ENGINE=InnoDB;
 
@@ -298,6 +301,16 @@ CREATE TABLE IF NOT EXISTS `registration_otps` (
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   INDEX `idx_registration_otps_expiry` (`expires_at`)
+) ENGINE=InnoDB;
+
+-- Send timestamps support an exact rolling 15-minute per-email OTP limit.
+CREATE TABLE IF NOT EXISTS `registration_otp_send_logs` (
+  `id` BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  `registration_otp_id` BIGINT UNSIGNED NOT NULL,
+  `sent_at` DATETIME NOT NULL,
+  UNIQUE KEY `uq_registration_otp_send_time` (`registration_otp_id`, `sent_at`),
+  CONSTRAINT `fk_registration_otp_send_logs_otp`
+    FOREIGN KEY (`registration_otp_id`) REFERENCES `registration_otps` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS `user_preferences` (

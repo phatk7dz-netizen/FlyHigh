@@ -1,0 +1,8 @@
+Options -Indexes -MultiViews
+RewriteEngine On
+
+# Serve existing public assets directly; send MVC URLs to the public entry point.
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+RewriteRule ^ index.php [QSA,L]
