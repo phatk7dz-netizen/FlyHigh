@@ -24,6 +24,14 @@ function regenerate_csrf_token(): void
 {
     $_SESSION['_csrf'] = bin2hex(random_bytes(32));
 }
+function role_home_path(string $role): string
+{
+    return match (strtolower(trim($role))) {
+        'admin' => '/admin/dashboard',
+        'staff', 'employee' => '/staff/dashboard',
+        default => '/tours',
+    };
+}
 function destroy_session(): void
 {
     $_SESSION = [];

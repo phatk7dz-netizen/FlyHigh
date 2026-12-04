@@ -1,8 +1,8 @@
-<?php
+﻿<?php
 $title = 'Bảng điều khiển';
 require __DIR__ . '/../layouts/header.php';
 ?>
-<section class="admin-dashboard">
+<section class="admin-shell admin-dashboard">
     <aside class="admin-sidebar">
         <div>
             <p class="admin-brand">FlyHigh</p>
@@ -10,12 +10,19 @@ require __DIR__ . '/../layouts/header.php';
         </div>
         <nav class="admin-nav" aria-label="Điều hướng quản trị">
             <a class="active" href="<?= e(base_url('/admin/dashboard')) ?>">Tổng quan</a>
-            <a href="<?= e(base_url('/tours')) ?>">Tour</a>
-            <a href="<?= e(base_url('/bookings')) ?>">Đơn đặt</a>
+            <a href="<?= e(base_url('/admin/categories')) ?>">Danh mục</a>
+            <a href="<?= e(base_url('/admin/destinations')) ?>">Điểm đến</a>
+            <a href="<?= e(base_url('/admin/tours')) ?>">Quản lý tour</a>
+            <a href="<?= e(base_url('/admin/itineraries')) ?>">Lịch trình</a>
+            <a href="<?= e(base_url('/admin/images')) ?>">Ảnh tour</a>
+            <a href="<?= e(base_url('/admin/departures')) ?>">Lịch khởi hành &amp; giá tour</a>
+            <a href="<?= e(base_url('/admin/customers')) ?>">Khách hàng</a>
+            <a href="<?= e(base_url('/tours')) ?>">Xem tour</a>
+            <a href="<?= e(base_url('/admin/bookings')) ?>">Đơn đặt</a>
         </nav>
     </aside>
 
-    <div class="admin-content">
+    <div class="admin-main admin-content">
         <header class="admin-topbar">
             <div>
                 <p class="admin-eyebrow">Bảng điều khiển</p>
@@ -50,7 +57,7 @@ require __DIR__ . '/../layouts/header.php';
             <article class="admin-panel">
                 <div class="admin-panel-heading">
                     <h2>Đơn đặt gần đây</h2>
-                    <a href="<?= e(base_url('/bookings')) ?>">Xem tất cả</a>
+                    <a href="<?= e(base_url('/admin/bookings')) ?>">Xem tất cả</a>
                 </div>
                 <?php if ($recentBookings === []): ?>
                     <p class="admin-empty">Chưa có đơn đặt nào.</p>
