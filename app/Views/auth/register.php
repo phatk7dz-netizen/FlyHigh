@@ -13,6 +13,8 @@
         <input id="register-phone" name="phone" type="tel" maxlength="30" autocomplete="tel" placeholder="Số điện thoại">
         <label for="register-password">Mật khẩu</label>
         <input id="register-password" name="password" type="password" minlength="8" autocomplete="new-password" placeholder="Tối thiểu 8 ký tự" required>
+        <label for="register-password-confirmation">Xác nhận mật khẩu</label>
+        <input id="register-password-confirmation" name="password_confirmation" type="password" minlength="8" autocomplete="new-password" placeholder="Nhập lại mật khẩu" required>
         <button type="submit">Gửi mã xác minh</button>
     </form>
     <div class="oauth-divider"><span>HOẶC</span></div>

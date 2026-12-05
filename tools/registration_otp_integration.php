@@ -129,6 +129,26 @@ try {
     $loginPage = $http('GET', '/login', 'otp-no-session-login');
     $registerPage = $http('GET', '/register', 'otp-no-session-register');
     $expect($loginPage['status'] === 200 && $registerPage['status'] === 200, 'Login and registration GET routes remain available');
+    $expect(str_contains($registerPage['body'], 'name="password_confirmation"'), 'Registration form includes password confirmation');
+
+    $mismatchEmail = $prefix . '-password-mismatch@example.com';
+    $mismatchSession = 'otptest' . bin2hex(random_bytes(8));
+    $mismatchCsrf = bin2hex(random_bytes(16));
+    $sessionSeed($mismatchSession, $mismatchCsrf);
+    $mismatchResponse = $http('POST', '/register', $mismatchSession, [
+        '_csrf' => $mismatchCsrf,
+        'name' => 'OTP Test',
+        'email' => $mismatchEmail,
+        'phone' => '',
+        'password' => 'TestPass123',
+        'password_confirmation' => 'OtherPass123',
+    ]);
+    $mismatchPage = $http('GET', '/register', $mismatchSession);
+    $pendingCountQuery = $db->prepare('SELECT COUNT(*) FROM registration_otps WHERE email = :email');
+    $pendingCountQuery->execute(['email' => $mismatchEmail]);
+    $expect($mismatchResponse['status'] === 302 && str_ends_with($mismatchResponse['location'], '/register')
+        && str_contains($mismatchPage['body'], 'Mật khẩu xác nhận không khớp.')
+        && (int) $pendingCountQuery->fetchColumn() === 0, 'Registration rejects mismatched passwords before creating an OTP request');
 
     $missingSession = $http('GET', '/register/verify', 'otp-missing-session');
     $expect($missingSession['status'] === 302 && str_ends_with($missingSession['location'], '/register'), 'Verification URL without a pending session redirects to registration');

@@ -147,6 +147,36 @@ INSERT INTO users (role_id, full_name, email, password) VALUES (1, 'Legacy Accou
     }
     & $php (Join-Path $projectRoot 'tools\google_oauth_integration.php')
     if ($LASTEXITCODE -ne 0) { throw 'Google OAuth integration tests failed.' }
+
+    if ($serverProcess -and !$serverProcess.HasExited) {
+        Stop-Process -Id $serverProcess.Id -Force -ErrorAction SilentlyContinue
+        $null = $serverProcess.WaitForExit(5000)
+    }
+    $serverProcess = $null
+    $serverProcess = Start-Process -FilePath $php -ArgumentList @('-d', "session.save_path=$sessionPath", '-S', "127.0.0.1:$httpPort", 'index.php') -WorkingDirectory $projectRoot -WindowStyle Hidden -PassThru -RedirectStandardOutput $serverStdout -RedirectStandardError $serverStderr
+    $serverReady = $false
+    for ($i = 0; $i -lt 50; $i++) {
+        try {
+            $probe = [System.Net.Sockets.TcpClient]::new()
+            $probe.Connect('127.0.0.1', $httpPort)
+            $probe.Dispose()
+            $serverReady = $true
+            break
+        } catch { Start-Sleep -Milliseconds 100 }
+    }
+    if (!$serverReady) { throw 'Root front-controller test server did not start.' }
+
+    $rootLogin = Invoke-WebRequest -Uri "http://127.0.0.1:$httpPort/login" -UseBasicParsing
+    if ($rootLogin.StatusCode -ne 200 -or $rootLogin.Content -notmatch 'href="/public/assets/css/app\.css"') {
+        throw 'Root front controller did not render the expected login page and stylesheet URL.'
+    }
+    $rootCss = Invoke-WebRequest -Uri "http://127.0.0.1:$httpPort/public/assets/css/app.css" -UseBasicParsing
+    $rootJs = Invoke-WebRequest -Uri "http://127.0.0.1:$httpPort/public/assets/js/app.js" -UseBasicParsing
+    if ($rootCss.StatusCode -ne 200 -or $rootCss.Content -notmatch ':root' -or
+        $rootJs.StatusCode -ne 200 -or $rootJs.Content -notmatch 'data-otp-input') {
+        throw 'Root front controller failed to serve public CSS or JavaScript assets.'
+    }
+    Write-Output 'PASS: root front controller serves CSS and JavaScript assets for the Laragon local setup'
 } finally {
     if ($serverProcess -and !$serverProcess.HasExited) {
         Stop-Process -Id $serverProcess.Id -Force -ErrorAction SilentlyContinue

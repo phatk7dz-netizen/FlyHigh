@@ -324,7 +324,8 @@ final class AuthController
         } catch (Throwable) {
             $user = null;
         }
-        if (!$user || !is_string($user['password']) || !password_verify($password, $user['password'])) {
+        if (!$user || empty($user['email_verified_at'])
+            || !is_string($user['password']) || !password_verify($password, $user['password'])) {
             flash('error', 'Email hoặc mật khẩu không đúng.');
             redirect('/login');
         }
@@ -360,8 +361,13 @@ final class AuthController
         $email = trim((string) ($_POST['email'] ?? ''));
         $phone = trim((string) ($_POST['phone'] ?? ''));
         $password = (string) ($_POST['password'] ?? '');
+        $confirmation = (string) ($_POST['password_confirmation'] ?? '');
         if ($name === '' || strlen($name) > 150 || !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 190 || strlen($password) < 8 || strlen($phone) > 30) {
             flash('error', 'Thông tin đăng ký không hợp lệ. Mật khẩu cần ít nhất 8 ký tự.');
+            redirect('/register');
+        }
+        if (!hash_equals($password, $confirmation)) {
+            flash('error', 'Mật khẩu xác nhận không khớp.');
             redirect('/register');
         }
         try {

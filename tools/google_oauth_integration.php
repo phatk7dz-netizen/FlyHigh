@@ -306,6 +306,53 @@ try {
     $sessionSeed($loginSession, ['_csrf' => $loginCsrf]);
     $emailLogin = $http('POST', '/login', $loginSession, ['_csrf' => $loginCsrf, 'email' => $localEmail, 'password' => 'LocalPass123']);
     $newLoginSession = $emailLogin['cookie'];
+
+    $unverifiedEmail = $newEmail('unverified-login');
+    $users->createFromPasswordHash('Unverified Local', $unverifiedEmail, password_hash('LocalPass123', PASSWORD_DEFAULT));
+    $unverifiedUser = $users->findByEmail($unverifiedEmail);
+    $db->prepare('UPDATE users SET email_verified_at = NULL WHERE id = :id')->execute(['id' => (int) $unverifiedUser['id']]);
+    $unverifiedCsrf = bin2hex(random_bytes(32));
+    $unverifiedSession = 'gtest' . bin2hex(random_bytes(12));
+    $sessionSeed($unverifiedSession, ['_csrf' => $unverifiedCsrf]);
+    $unverifiedLogin = $http('POST', '/login', $unverifiedSession, [
+        '_csrf' => $unverifiedCsrf,
+        'email' => $unverifiedEmail,
+        'password' => 'LocalPass123',
+    ]);
+    $expect($unverifiedLogin['status'] === 302 && str_ends_with($unverifiedLogin['location'], '/login')
+        && !isset($sessionRead($unverifiedSession)['user']), 'Active account with unverified email cannot sign in with the correct password');
+
+    $wrongPasswordCsrf = bin2hex(random_bytes(32));
+    $wrongPasswordSession = 'gtest' . bin2hex(random_bytes(12));
+    $sessionSeed($wrongPasswordSession, ['_csrf' => $wrongPasswordCsrf]);
+    $wrongPasswordLogin = $http('POST', '/login', $wrongPasswordSession, [
+        '_csrf' => $wrongPasswordCsrf,
+        'email' => $localEmail,
+        'password' => 'WrongPass123',
+    ]);
+    $expect($wrongPasswordLogin['status'] === 302 && str_ends_with($wrongPasswordLogin['location'], '/login')
+        && !isset($sessionRead($wrongPasswordSession)['user']), 'Incorrect password is rejected without creating an authenticated session');
+
+    $inactiveEmail = $newEmail('inactive-password-login');
+    $users->createFromPasswordHash('Inactive Local', $inactiveEmail, password_hash('LocalPass123', PASSWORD_DEFAULT));
+    $inactiveUser = $users->findByEmail($inactiveEmail);
+    $db->prepare("UPDATE users SET status = 'inactive' WHERE id = :id")->execute(['id' => (int) $inactiveUser['id']]);
+    $inactiveCsrf = bin2hex(random_bytes(32));
+    $inactiveSession = 'gtest' . bin2hex(random_bytes(12));
+    $sessionSeed($inactiveSession, ['_csrf' => $inactiveCsrf]);
+    $inactiveLogin = $http('POST', '/login', $inactiveSession, [
+        '_csrf' => $inactiveCsrf,
+        'email' => $inactiveEmail,
+        'password' => 'LocalPass123',
+    ]);
+    $expect($inactiveLogin['status'] === 302 && str_ends_with($inactiveLogin['location'], '/login')
+        && !isset($sessionRead($inactiveSession)['user']), 'Inactive account cannot sign in with the correct password');
+
+    $noLoginCsrfSession = 'gtest' . bin2hex(random_bytes(12));
+    $sessionSeed($noLoginCsrfSession, ['_csrf' => bin2hex(random_bytes(32))]);
+    $noLoginCsrf = $http('POST', '/login', $noLoginCsrfSession, ['email' => $localEmail, 'password' => 'LocalPass123']);
+    $expect($noLoginCsrf['status'] === 403, 'Email/password login requires the existing CSRF token');
+
     $staffRoleQuery = $db->prepare('SELECT id FROM roles WHERE name = :name LIMIT 1');
     $staffRoleQuery->execute(['name' => 'staff']);
     $staffRoleId = $staffRoleQuery->fetchColumn();
