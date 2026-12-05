@@ -13,7 +13,10 @@ if ($sessionPath === '' || !is_dir($sessionPath) || !is_writable($sessionPath) |
 require dirname(__DIR__) . '/vendor/autoload.php';
 \Dotenv\Dotenv::createUnsafeImmutable(dirname(__DIR__))->safeLoad();
 require dirname(__DIR__) . '/config/database.php';
+require dirname(__DIR__) . '/app/Models/User.php';
 require dirname(__DIR__) . '/app/Models/PasswordResetOtp.php';
+require dirname(__DIR__) . '/app/Services/GoogleOAuthService.php';
+require dirname(__DIR__) . '/app/Controllers/GoogleAuthController.php';
 
 $db = Database::connection();
 $assertions = 0;
@@ -26,6 +29,7 @@ $expect = static function (bool $condition, string $description) use (&$assertio
 
 $newUser = static function (string $tag, ?string $password = 'OldPass123', bool $verified = true) use ($db, $prefix): array {
     $email = $prefix . '-' . $tag . '@example.test';
+    $googleId = $password === null ? 'google-' . bin2hex(random_bytes(8)) : null;
     $role = $db->query("SELECT id FROM roles WHERE name = 'customer' LIMIT 1")->fetchColumn();
     $q = $db->prepare(
         'INSERT INTO users (role_id, full_name, email, password, google_id, status, email_verified_at)
@@ -36,9 +40,9 @@ $newUser = static function (string $tag, ?string $password = 'OldPass123', bool 
         'name' => 'Reset Test ' . $tag,
         'email' => $email,
         'password' => $password === null ? null : password_hash($password, PASSWORD_DEFAULT),
-        'google_id' => $password === null ? 'google-' . bin2hex(random_bytes(8)) : null,
+        'google_id' => $googleId,
     ]);
-    return ['id' => (int) $db->lastInsertId(), 'email' => $email];
+    return ['id' => (int) $db->lastInsertId(), 'email' => $email, 'google_id' => $googleId];
 };
 
 $sessionSeed = static function (string $sessionId, array $values): void {
@@ -138,15 +142,15 @@ try {
     $unverifiedEligible = $resetLookup->findEligibleUserForUpdate($unverified['email']);
     $googleEligible = $resetLookup->findEligibleUserForUpdate($googleOnly['email']);
     $db->commit();
-    $expect($verifiedEligible !== null && $unverifiedEligible === null, 'Only accounts with verified email are eligible for reset OTP');
-    $expect($googleEligible === null, 'Google-only accounts without a password are not eligible for reset OTP');
+    $expect($verifiedEligible !== null && $unverifiedEligible === null, 'Only verified accounts are eligible for reset OTP');
+    $expect($googleEligible !== null && (int) $googleEligible['id'] === $googleOnly['id'], 'Verified Google-only account with google_id is eligible while password is NULL');
 
     $loginPage = $http('GET', '/login', 'reset-login-page');
     $forgotPage = $http('GET', '/forgot-password', 'reset-forgot-page');
     $expect($loginPage['status'] === 200 && str_contains($loginPage['body'], 'Quên mật khẩu?'), 'Login page links to forgot password');
     $expect($forgotPage['status'] === 200 && str_contains($forgotPage['body'], 'name="email"'), 'Forgot password page renders an email form');
 
-    $genericMessage = 'Nếu email hợp lệ, hệ thống sẽ gửi mã xác minh.';
+    $genericMessage = 'Yêu cầu đã được tiếp nhận. Nếu địa chỉ đủ điều kiện, mã xác minh có thể được gửi.';
     foreach ([
         ['missing@example.test', 'unknown'],
         [$unverified['email'], 'unverified'],
@@ -160,8 +164,11 @@ try {
         $page = $http('GET', '/forgot-password/verify', $response['cookie']);
         $expect($response['status'] === 302 && str_ends_with($response['location'], '/forgot-password/verify'), ucfirst($kind) . ' request follows the same generic flow');
         $expect(str_contains($page['body'], $genericMessage), ucfirst($kind) . ' receives the same non-enumerating notice');
+        $expect(!str_contains($page['body'], 'đã được gửi đến'), ucfirst($kind) . ' is not told that an OTP was delivered');
+        $expect(str_contains($page['body'], 'auth-message-info') && !str_contains($page['body'], 'auth-message-success'), ucfirst($kind) . ' does not see a false success state');
     }
     $expect((int) $db->query('SELECT COUNT(*) FROM password_reset_otps')->fetchColumn() === 0, 'No OTP row is issued when SMTP delivery is unavailable');
+    $expect((int) $db->query('SELECT COUNT(*) FROM password_reset_otp_send_logs')->fetchColumn() === 0, 'Failed SMTP delivery is not recorded as a successful send');
 
     $directSession = 'prtest' . bin2hex(random_bytes(8));
     $direct = $http('GET', '/forgot-password/reset', $directSession);
@@ -294,6 +301,42 @@ try {
     $sessionSeed($newLoginSession, ['_csrf' => $newLoginCsrf]);
     $newLogin = $http('POST', '/login', $newLoginSession, ['_csrf' => $newLoginCsrf, 'email' => $primary['email'], 'password' => 'NewPass123']);
     $expect($newLogin['status'] === 302 && str_ends_with($newLogin['location'], '/tours'), 'Login with the new password succeeds');
+
+    $seedChallenge($googleOnly['id'], '862451');
+    $googleResetSession = 'prtest' . bin2hex(random_bytes(8));
+    $googleResetCsrf = bin2hex(random_bytes(32));
+    $sessionSeed($googleResetSession, ['_csrf' => $googleResetCsrf, '_password_reset_email' => $googleOnly['email']]);
+    $googleOtp = $http('POST', '/forgot-password/verify', $googleResetSession, ['_csrf' => $googleResetCsrf, 'otp' => '862451']);
+    $googleAuthorizedSession = $googleOtp['cookie'];
+    $googleAuthState = $sessionRead($googleAuthorizedSession);
+    $expect($googleOtp['status'] === 302 && str_ends_with($googleOtp['location'], '/forgot-password/reset'), 'Correct reset OTP authorizes a Google-only account to set a password');
+    $googlePasswordReset = $http('POST', '/forgot-password/reset', $googleAuthorizedSession, [
+        '_csrf' => $googleAuthState['_csrf'], 'password' => 'GooglePass123', 'password_confirmation' => 'GooglePass123',
+    ]);
+    $googleAccountQ = $db->prepare('SELECT id, email, password, google_id FROM users WHERE id = :id');
+    $googleAccountQ->execute(['id' => $googleOnly['id']]);
+    $googleAccountAfterReset = $googleAccountQ->fetch();
+    $expect($googlePasswordReset['status'] === 302 && str_ends_with($googlePasswordReset['location'], '/login'), 'Google-only password setup completes through the regular reset flow');
+    $expect((int) $googleAccountAfterReset['id'] === $googleOnly['id']
+        && $googleAccountAfterReset['email'] === $googleOnly['email']
+        && $googleAccountAfterReset['google_id'] === $googleOnly['google_id']
+        && password_verify('GooglePass123', $googleAccountAfterReset['password']), 'Password is added without changing the Google account id, email or google_id');
+
+    $googlePasswordLoginSession = 'prtest' . bin2hex(random_bytes(8));
+    $googlePasswordLoginCsrf = bin2hex(random_bytes(32));
+    $sessionSeed($googlePasswordLoginSession, ['_csrf' => $googlePasswordLoginCsrf]);
+    $googlePasswordLogin = $http('POST', '/login', $googlePasswordLoginSession, [
+        '_csrf' => $googlePasswordLoginCsrf, 'email' => $googleOnly['email'], 'password' => 'GooglePass123',
+    ]);
+    $expect($googlePasswordLogin['status'] === 302 && str_ends_with($googlePasswordLogin['location'], '/tours'), 'Google-only account can sign in with its newly added password');
+
+    $oauthResolve = new ReflectionMethod(GoogleAuthController::class, 'findOrCreateGoogleUser');
+    $oauthResolve->setAccessible(true);
+    $googleOAuthUser = $oauthResolve->invoke(new GoogleAuthController(), [
+        'sub' => $googleOnly['google_id'], 'email' => $googleOnly['email'], 'name' => 'Reset Test google',
+        'avatar_url' => null, 'email_verified' => true,
+    ]);
+    $expect((int) $googleOAuthUser['id'] === $googleOnly['id'] && $googleOAuthUser['google_id'] === $googleOnly['google_id'], 'Google OAuth identity still resolves to the same account after adding a password');
 
     $reused = $http('GET', '/forgot-password/reset', $updated['cookie']);
     $expect($reused['status'] === 302 && str_ends_with($reused['location'], '/forgot-password'), 'A reset token cannot be reused after successful password change');

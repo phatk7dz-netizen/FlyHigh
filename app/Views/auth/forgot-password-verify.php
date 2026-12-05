@@ -2,8 +2,8 @@
 <section class="auth-card auth-reset-card" aria-labelledby="reset-otp-title">
     <h1 id="reset-otp-title">Nhập mã xác minh</h1>
     <?php if ($message = flash('error')): ?><p class="auth-message auth-message-error" role="alert"><?= e($message) ?></p><?php endif; ?>
-    <?php if ($message = flash('success')): ?><p class="auth-message auth-message-success" role="status"><?= e($message) ?></p><?php endif; ?>
-    <?php if ($email !== ''): ?><p class="auth-reset-description">Nếu email hợp lệ, mã gồm 6 chữ số đã được gửi đến <strong><?= e($email) ?></strong>. Mã có hiệu lực trong 5 phút.</p><?php else: ?><p class="auth-reset-description">Nếu email hợp lệ, mã xác minh sẽ được gửi đến hộp thư của bạn.</p><?php endif; ?>
+    <?php if ($message = flash('info')): ?><p class="auth-message auth-message-info" role="status"><?= e($message) ?></p><?php endif; ?>
+    <?php if ($email !== ''): ?><p class="auth-reset-description">Nếu email này thuộc tài khoản đủ điều kiện, mã gồm 6 chữ số có thể được gửi đến <strong><?= e($email) ?></strong> và có hiệu lực trong 5 phút. Nếu chưa nhận được mã, hãy gửi lại sau khi bộ đếm kết thúc.</p><?php else: ?><p class="auth-reset-description">Nếu địa chỉ đã nhập thuộc tài khoản đủ điều kiện, mã xác minh có thể được gửi. Nếu chưa nhận được mã, hãy yêu cầu gửi lại sau khi bộ đếm kết thúc.</p><?php endif; ?>
     <form class="auth-form" method="post" action="<?= e(base_url('/forgot-password/verify')) ?>">
         <?= csrf_field() ?>
         <label class="visually-hidden" for="password-reset-otp">Mã OTP gồm 6 chữ số</label>

@@ -37,7 +37,7 @@ final class AuthController
         $_SESSION['_password_reset_email'] = filter_var($email, FILTER_VALIDATE_EMAIL) ? $email : '';
         $_SESSION['_password_reset_next_send_at'] = time() + 60;
         $this->waitForGenericResetResponse($startedAt);
-        flash('success', 'Nếu email hợp lệ, hệ thống sẽ gửi mã xác minh. Vui lòng kiểm tra hộp thư của bạn. Nếu bạn thường đăng nhập bằng Google, hãy quay lại trang đăng nhập và chọn Tiếp tục với Google.');
+        flash('info', 'Yêu cầu đã được tiếp nhận. Nếu địa chỉ đủ điều kiện, mã xác minh có thể được gửi. Nếu bạn chưa nhận được mã, hãy thử gửi lại sau khi hết thời gian chờ. Nếu thường đăng nhập bằng Google, bạn cũng có thể chọn Google tại trang đăng nhập.');
         redirect('/forgot-password/verify');
     }
 
@@ -72,7 +72,7 @@ final class AuthController
 
         $_SESSION['_password_reset_next_send_at'] = time() + 60;
         $this->waitForGenericResetResponse($startedAt);
-        flash('success', 'Nếu email hợp lệ, hệ thống sẽ gửi mã xác minh. Vui lòng kiểm tra hộp thư của bạn. Nếu bạn thường đăng nhập bằng Google, hãy quay lại trang đăng nhập và chọn Tiếp tục với Google.');
+        flash('info', 'Yêu cầu đã được tiếp nhận. Nếu địa chỉ đủ điều kiện, mã xác minh có thể được gửi. Nếu bạn chưa nhận được mã, hãy thử gửi lại sau khi hết thời gian chờ. Nếu thường đăng nhập bằng Google, bạn cũng có thể chọn Google tại trang đăng nhập.');
         redirect('/forgot-password/verify');
     }
 

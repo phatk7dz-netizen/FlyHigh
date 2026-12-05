@@ -11,7 +11,9 @@ final class PasswordResetOtp
         $q = $this->db->prepare(
             "SELECT id, full_name, email FROM users
              WHERE email = :email AND status = 'active'
-               AND email_verified_at IS NOT NULL AND password IS NOT NULL
+               AND email_verified_at IS NOT NULL
+               AND ((password IS NOT NULL AND password <> '')
+                    OR (google_id IS NOT NULL AND google_id <> ''))
              LIMIT 1 FOR UPDATE"
         );
         $q->execute(['email' => $email]);
@@ -159,7 +161,9 @@ final class PasswordResetOtp
 
         $user = $this->db->prepare(
             "UPDATE users SET password = :password, updated_at = NOW()
-             WHERE id = :user_id AND status = 'active' AND email_verified_at IS NOT NULL AND password IS NOT NULL"
+             WHERE id = :user_id AND status = 'active' AND email_verified_at IS NOT NULL
+               AND ((password IS NOT NULL AND password <> '')
+                    OR (google_id IS NOT NULL AND google_id <> ''))"
         );
         $user->execute(['password' => $passwordHash, 'user_id' => $userId]);
         if ($user->rowCount() !== 1) return false;

@@ -2,8 +2,8 @@
 <section class="auth-card auth-reset-card" aria-labelledby="forgot-password-title">
     <h1 id="forgot-password-title">Quên mật khẩu?</h1>
     <?php if ($message = flash('error')): ?><p class="auth-message auth-message-error" role="alert"><?= e($message) ?></p><?php endif; ?>
-    <?php if ($message = flash('success')): ?><p class="auth-message auth-message-success" role="status"><?= e($message) ?></p><?php endif; ?>
-    <p class="auth-reset-description">Nhập email đã đăng ký. Nếu email hợp lệ, FlyHigh sẽ gửi mã xác minh để bạn đặt mật khẩu mới.</p>
+    <?php if ($message = flash('info')): ?><p class="auth-message auth-message-info" role="status"><?= e($message) ?></p><?php endif; ?>
+    <p class="auth-reset-description">Nhập email tài khoản. Nếu địa chỉ đủ điều kiện, FlyHigh sẽ xử lý yêu cầu xác minh. Nếu bạn không nhận được mã, có thể thử gửi lại sau thời gian chờ.</p>
     <form class="auth-form" method="post" action="<?= e(base_url('/forgot-password')) ?>">
         <?= csrf_field() ?>
         <label for="reset-email">Email</label>
