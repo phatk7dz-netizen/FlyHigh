@@ -16,6 +16,11 @@
             <?php if (($_SESSION['user']['role'] ?? '') === 'customer'): ?>
                 <a href="<?= e(base_url('/client/dashboard')) ?>">Khu vực khách hàng</a>
             <?php endif; ?>
+            <?php if (strtolower($_SESSION['user']['role'] ?? '') === 'admin'): ?>
+                <a href="<?= e(base_url('/admin/dashboard')) ?>">Quản trị</a>
+            <?php elseif (in_array(strtolower($_SESSION['user']['role'] ?? ''), ['staff','employee'], true)): ?>
+                <a href="<?= e(base_url('/staff/dashboard')) ?>">Nhân viên</a>
+            <?php endif; ?>
             <a href="<?= e(base_url('/bookings')) ?>">Đơn của tôi</a>
             <a href="<?= e(base_url('/account')) ?>">Tài khoản</a>
             <form method="post" action="<?= e(base_url('/logout')) ?>"><?= csrf_field() ?><button>Đăng xuất</button></form>

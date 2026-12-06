@@ -15,7 +15,7 @@ Base Code website đặt tour du lịch bằng PHP thuần, MVC, MySQL và PDO.
 ## Chạy local
 
 ```bash
-php -S localhost:8000 -t public
+php -S 127.0.0.1:8000 router.php
 ```
 
 Mở `http://localhost:8000`. Với Laragon, có thể trỏ document root vào thư mục `public`; `public/index.php` chuyển request về entry point chung.
@@ -74,3 +74,10 @@ Form POST có CSRF token, mật khẩu dùng `password_hash/password_verify`, tr
 5. Sau khi webhook xác nhận tiền cọc, đơn chuyển sang partial và lần mở thanh toán kế tiếp tạo QR số dư. Webhook chỉ hoàn tất khi HMAC đúng, timestamp trong 5 phút, tiền vào đúng tài khoản, transfer reference khớp và số tiền bằng chính xác khoản phải trả. Thiếu/thừa/sai nội dung/hết hạn được ghi ở `sepay_webhook_events.processing_status`, không tự xác nhận đơn.
 
 Polling giao diện chạy mỗi 5 giây. QR được sinh động qua endpoint `vietqr.app` theo hướng dẫn SePay, với số tài khoản, số tiền và transfer reference per payment. Chức năng thanh toán thật chưa thể được xác nhận cho tới khi migration và webhook secret/account settings được cấu hình trên môi trường của bạn.
+
+## Admin, nhân viên và đăng nhập Google
+
+- Admin/nhân viên: các màn hình và route được tích hợp từ nhánh `feature/admin` (nhánh này đã chứa lịch sử `nhanvien`). Chạy migration `database/migrations/2026_12_04_staff_operations.sql` và `database/migrations/2026_12_06_admin_operations.sql` một lần trên môi trường mới.
+- Google sign-in: cài dependency bằng `composer install`, sau đó cấu hình `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` và `GOOGLE_REDIRECT_URI` trong `.env`. Thêm cùng callback URI vào Google Cloud OAuth client. Local Laragon mặc định: `http://localhost/FlyHigh/auth/google/callback`.
+- Cơ sở dữ liệu hiện tại đã được bổ sung migration Google, staff/admin và SePay trong môi trường làm việc này. Với database khác, chạy lần lượt các migration tương ứng trong `database/` và `database/migrations/`.
+- Nhánh GitHub `feature/khach-hang` là công cụ xem cấu trúc database thay thế entry point website; không gộp để tránh thay luồng khách hàng FlyHigh bằng API kiểm tra schema. Luồng khách hàng hiện tại tiếp tục được giữ từ nhánh `khachhang`.
