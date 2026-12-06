@@ -1,1 +1,2 @@
 document.querySelectorAll('form').forEach(form=>form.addEventListener('submit',()=>form.querySelector('button')?.setAttribute('disabled','disabled')));
+document.querySelectorAll('[data-staff-sidebar-toggle]').forEach(button=>button.addEventListener('click',()=>{const shell=button.closest('.staff-shell');if(!shell)return;const collapsed=shell.classList.toggle('staff-collapsed');button.setAttribute('aria-expanded',String(!collapsed));button.setAttribute('aria-label',collapsed?'Mở rộng menu':'Thu gọn menu');button.textContent=collapsed?'›':'‹';}));

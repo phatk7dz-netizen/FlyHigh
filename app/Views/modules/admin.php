@@ -1,11 +1,13 @@
 <?php
 $title = 'Quản lý ' . $cfg['label'];
+$adminLayout = true;
+$activePage = $moduleKey;
 $base = '/admin/' . $moduleKey;
 $filters = $cfg['filter'] ?? [];
 $statusOptions = ['status' => $moduleKey === 'departures' ? ['open'=>'Đang mở','full'=>'Đã đủ chỗ','cancelled'=>'Đã hủy','completed'=>'Đã hoàn thành'] : ($moduleKey === 'customers' ? ['active'=>'Hoạt động','inactive'=>'Ngừng hoạt động'] : ['active'=>'Hoạt động','inactive'=>'Ngừng hoạt động','draft'=>'Bản nháp'])];
 require __DIR__ . '/../layouts/header.php';
 ?>
-<section class="admin-shell"><aside class="admin-sidebar"><a class="admin-logo" href="<?=e(base_url('/admin/dashboard'))?>"><span>F</span> FlyHigh</a><p class="admin-role">QUẢN TRỊ VIÊN</p><nav class="admin-nav"><a href="<?=e(base_url('/admin/dashboard'))?>">Tổng quan</a><a href="<?=e(base_url('/admin/categories'))?>">Danh mục</a><a href="<?=e(base_url('/admin/destinations'))?>">Điểm đến</a><a href="<?=e(base_url('/admin/tours'))?>">Quản lý tour</a><a href="<?=e(base_url('/admin/itineraries'))?>">Lịch trình</a><a href="<?=e(base_url('/admin/images'))?>">Ảnh tour</a><a href="<?=e(base_url('/admin/departures'))?>">Lịch khởi hành &amp; giá tour</a><a href="<?=e(base_url('/admin/customers'))?>">Khách hàng</a><a href="<?=e(base_url('/admin/bookings'))?>">Đơn đặt</a></nav></aside><div class="admin-main"><div class="admin-page-head"><div><span class="admin-kicker">QUẢN TRỊ FLYHIGH</span><h1><?=e($cfg['label'])?></h1></div><span class="admin-user-chip"><?=e($_SESSION['user']['name']??'Admin')?></span></div>
+<section class="staff-shell"><?php require __DIR__ . '/../admin/_sidebar.php'; ?><div class="staff-content admin-main"><div class="admin-page-head"><div><span class="admin-kicker">QUẢN TRỊ FLYHIGH</span><h1><?=e($cfg['label'])?></h1></div><span class="admin-user-chip"><?=e($_SESSION['user']['name']??'Admin')?></span></div>
 <?php if ($message=flash('success')): ?><p><?=e($message)?></p><?php endif; ?>
 <?php if ($message=flash('error')): ?><p role="alert"><?=e($message)?></p><?php endif; ?>
 <form method="get" action="<?=e(base_url($base))?>">

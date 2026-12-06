@@ -1,34 +1,30 @@
 ﻿<?php
 $title = 'Bảng điều khiển';
+$adminLayout = true;
+$activePage = 'dashboard';
 require __DIR__ . '/../layouts/header.php';
 ?>
-<section class="admin-shell admin-dashboard">
-    <aside class="admin-sidebar">
-        <div>
-            <p class="admin-brand">FlyHigh</p>
-            <p class="admin-role">Quản trị viên</p>
-        </div>
-        <nav class="admin-nav" aria-label="Điều hướng quản trị">
-            <a class="active" href="<?= e(base_url('/admin/dashboard')) ?>">Tổng quan</a>
-            <a href="<?= e(base_url('/admin/categories')) ?>">Danh mục</a>
-            <a href="<?= e(base_url('/admin/destinations')) ?>">Điểm đến</a>
-            <a href="<?= e(base_url('/admin/tours')) ?>">Quản lý tour</a>
-            <a href="<?= e(base_url('/admin/itineraries')) ?>">Lịch trình</a>
-            <a href="<?= e(base_url('/admin/images')) ?>">Ảnh tour</a>
-            <a href="<?= e(base_url('/admin/departures')) ?>">Lịch khởi hành &amp; giá tour</a>
-            <a href="<?= e(base_url('/admin/customers')) ?>">Khách hàng</a>
-            <a href="<?= e(base_url('/tours')) ?>">Xem tour</a>
-            <a href="<?= e(base_url('/admin/bookings')) ?>">Đơn đặt</a>
-        </nav>
-    </aside>
-
-    <div class="admin-main admin-content">
-        <header class="admin-topbar">
+<section class="staff-shell admin-dashboard">
+    <?php require __DIR__ . '/_sidebar.php'; ?>
+    <div class="staff-content admin-main admin-content">
+        <div class="staff-topbar admin-topbar">
             <div>
-                <p class="admin-eyebrow">Bảng điều khiển</p>
+                <p class="staff-eyebrow">Bảng điều khiển</p>
                 <h1>Xin chào, <?= e($_SESSION['user']['name'] ?? 'Quản trị viên') ?></h1>
             </div>
-        </header>
+        </div>
+
+        <section class="admin-panel" aria-label="Công cụ quản trị">
+            <div class="admin-panel-heading"><h2>Quản lý bổ sung</h2></div>
+            <p>
+                <a href="<?= e(base_url('/admin/manage/staff')) ?>">Nhân viên</a> ·
+                <a href="<?= e(base_url('/admin/manage/policies')) ?>">Chính sách hủy và hoàn tiền</a> ·
+                <a href="<?= e(base_url('/admin/manage/refunds')) ?>">Phê duyệt hoàn tiền</a> ·
+                <a href="<?= e(base_url('/admin/manage/posts')) ?>">Bài viết</a> ·
+                <a href="<?= e(base_url('/admin/manage/reviews')) ?>">Đánh giá</a> ·
+                <a href="<?= e(base_url('/admin/manage/settings')) ?>">Cấu hình hệ thống</a>
+            </p>
+        </section>
 
         <section class="admin-stats" aria-label="Thống kê tổng quan">
             <article>

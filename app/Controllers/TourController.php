@@ -21,6 +21,7 @@ final class TourController
             return;
         }
 
+        $currentUser = AuthMiddleware::currentUser();
         require __DIR__ . '/../Views/tours/show.php';
     }
 }
