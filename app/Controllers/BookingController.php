@@ -79,7 +79,7 @@ final class BookingController
                     $booking = (new Booking($db))->create($this->userId(), (int)$id,
                         [$contactName, $phone, $email], $passengers, (int)$adults, 'FH-' . strtoupper($nonce));
                     flash('success', 'Đã gửi đơn đặt tour.');
-                    redirect('/bookings/' . $booking);
+                    redirect('/payments/' . $booking);
                 } catch (DomainException $exception) {
                     http_response_code(409);
                     $error = $exception->getMessage();

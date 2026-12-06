@@ -12,6 +12,7 @@
             <dt>Tổng tiền</dt><dd><?= e(money($booking['total_amount'])) ?></dd>
             <dt>Còn phải trả</dt><dd><?= $booking['remaining_amount'] === null ? 'Chưa cập nhật' : e(money($booking['remaining_amount'])) ?></dd>
         </dl>
+        <a class="button" href="<?= e(base_url('/payments/' . $booking['id'])) ?>">Thanh toán bằng mã QR</a>
     </article>
     <article>
         <h2>Thông tin liên hệ</h2>

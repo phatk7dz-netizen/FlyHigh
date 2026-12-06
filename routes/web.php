@@ -25,5 +25,8 @@ return [
     ['GET', '/vehicles', 'VehicleController@index'],
     ['GET', '/vehicle-consultations', 'VehicleConsultationController@index'],
     ['GET', '/payments', 'PaymentController@index'],
+    ['GET', '/payments/{id}', 'PaymentController@index'],
+    ['GET', '/payments/{id}/status', 'PaymentController@status'],
+    ['POST', '/sepay/webhook', 'PaymentController@webhook'],
     ['GET', '/cancellation-policies', 'CancellationPolicyController@index'],
 ];

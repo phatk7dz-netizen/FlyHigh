@@ -65,3 +65,12 @@ Với database cũ đã có `bookings.points_used` và chưa có `tour_departure
 ## Bảo mật
 
 Form POST có CSRF token, mật khẩu dùng `password_hash/password_verify`, truy vấn dữ liệu dùng prepared statement. Không commit mật khẩu thật hoặc file `.env` lên Git.
+# Thanh toán QR SePay
+
+1. Copy `.env.example` thành `.env`; điền DB và `SEPAY_WEBHOOK_SECRET` bằng HMAC secret trong cấu hình webhook SePay. Không commit `.env`.
+2. Chạy `database/upgrade_sepay.sql` một lần trên database FlyHigh hiện có (phpMyAdmin Laragon → SQL). Migration thêm unique SePay transaction ID và bảng log webhook, không thay bảng thanh toán hiện hữu.
+3. Trong SePay, tạo webhook nhận giao dịch tiền vào và chọn HMAC-SHA256. Khi ứng dụng chạy dưới Laragon ở `http://localhost/FlyHigh`, URL là `http://localhost/FlyHigh/sepay/webhook` (để nhận từ SePay Live cần domain HTTPS công khai; không dùng localhost).
+4. Sandbox: bật Test mode, tạo webhook kiểu nhận qua CLI và HMAC secret; chạy CLI theo command SePay hiển thị, forward vào `localhost/FlyHigh/sepay/webhook`. Nếu app chạy bằng virtual host, forward `localhost/sepay/webhook`. Chỉ dùng SePay sandbox test data.
+5. Sau khi webhook xác nhận tiền cọc, đơn chuyển sang partial và lần mở thanh toán kế tiếp tạo QR số dư. Webhook chỉ hoàn tất khi HMAC đúng, timestamp trong 5 phút, tiền vào đúng tài khoản, transfer reference khớp và số tiền bằng chính xác khoản phải trả. Thiếu/thừa/sai nội dung/hết hạn được ghi ở `sepay_webhook_events.processing_status`, không tự xác nhận đơn.
+
+Polling giao diện chạy mỗi 5 giây. QR được sinh động qua endpoint `vietqr.app` theo hướng dẫn SePay, với số tài khoản, số tiền và transfer reference per payment. Chức năng thanh toán thật chưa thể được xác nhận cho tới khi migration và webhook secret/account settings được cấu hình trên môi trường của bạn.
