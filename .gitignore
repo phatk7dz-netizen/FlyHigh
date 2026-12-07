@@ -1,7 +1,3 @@
-.env
-vendor/
-*.log
-uploads/*
-!uploads/.gitkeep
-.env.*
-!.env.example
+FlyHigh/.env
+FlyHigh/config/mail.local.php
+FlyHigh/storage/

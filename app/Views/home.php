@@ -1,1 +1,0 @@
-<?php $title = 'Trang chủ'; require __DIR__ . '/layouts/header.php'; ?><section class="hero"><h1>Đi xa hơn cùng FlyHigh</h1><p>Đặt tour nhanh chóng, an toàn và thuận tiện.</p><a class="button" href="<?= e(base_url('/tours')) ?>">Xem tour</a></section><?php require __DIR__ . '/layouts/footer.php'; ?>
