@@ -1,0 +1,13 @@
+{
+  "name": "flyhigh/app",
+  "description": "PHP MVC tour booking application",
+  "type": "project",
+  "license": "proprietary",
+  "require": {
+    "php": "^8.1",
+    "phpmailer/phpmailer": "^7.4",
+    "vlucas/phpdotenv": "^5.6",
+    "google/auth": "^1.55",
+    "phpseclib/phpseclib": "^3.0"
+  }
+}

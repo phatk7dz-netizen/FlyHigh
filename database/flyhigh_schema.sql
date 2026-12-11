@@ -27,7 +27,9 @@ CREATE TABLE IF NOT EXISTS `users` (
   `role_id` INT UNSIGNED NOT NULL,
   `full_name` VARCHAR(150) NOT NULL,
   `email` VARCHAR(190) NOT NULL UNIQUE,
-  `password` VARCHAR(255) NOT NULL,
+  `password` VARCHAR(255) NULL,
+  `google_id` VARCHAR(255) NULL UNIQUE,
+  `avatar_url` VARCHAR(512) NULL,
   `birth_date` DATE NULL,
   `gender` VARCHAR(30) NULL,
   `address` VARCHAR(255) NULL,
@@ -169,7 +171,6 @@ CREATE TABLE IF NOT EXISTS `payments` (
   `status` VARCHAR(30) NOT NULL DEFAULT 'pending',
   `due_at` DATETIME NULL,
   CONSTRAINT `fk_payments_booking` FOREIGN KEY (`booking_id`) REFERENCES `bookings` (`id`),
-  UNIQUE KEY `uq_payments_booking_type` (`booking_id`, `payment_type`),
   CONSTRAINT `chk_payments_amount` CHECK (`amount` >= 0)
 ) ENGINE=InnoDB;
 
@@ -327,13 +328,15 @@ CREATE TABLE IF NOT EXISTS `review_reports` (
 CREATE TABLE IF NOT EXISTS `posts` (
   `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   `author_id` INT UNSIGNED NOT NULL,
+  `tour_id` INT UNSIGNED NULL,
   `title` VARCHAR(200) NOT NULL,
   `thumbnail` VARCHAR(255) NULL,
   `summary` TEXT NULL,
   `content` LONGTEXT NOT NULL,
   `status` VARCHAR(30) NOT NULL DEFAULT 'draft',
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  CONSTRAINT `fk_posts_author` FOREIGN KEY (`author_id`) REFERENCES `users` (`id`)
+  CONSTRAINT `fk_posts_author` FOREIGN KEY (`author_id`) REFERENCES `users` (`id`),
+  CONSTRAINT `fk_posts_tour` FOREIGN KEY (`tour_id`) REFERENCES `tours` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS `support_requests` (

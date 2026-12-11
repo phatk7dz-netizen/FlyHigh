@@ -7,14 +7,14 @@ final class Account
 
     public function find(int $id): ?array
     {
-        $query = $this->db->prepare('SELECT full_name, email, phone, address FROM users WHERE id = ?');
+        $query = $this->db->prepare('SELECT full_name, email, phone, address, birth_date, gender, google_id FROM users WHERE id = ?');
         $query->execute([$id]);
         return $query->fetch() ?: null;
     }
 
-    public function update(int $id, string $name, string $phone, string $address): void
+    public function update(int $id, string $name, string $phone, string $address, ?string $birthDate, ?string $gender): void
     {
-        $query = $this->db->prepare('UPDATE users SET full_name = ?, phone = ?, address = ? WHERE id = ?');
-        $query->execute([$name, $phone, $address, $id]);
+        $query = $this->db->prepare('UPDATE users SET full_name = ?, phone = ?, address = ?, birth_date = ?, gender = ? WHERE id = ?');
+        $query->execute([$name, $phone, $address, $birthDate, $gender, $id]);
     }
 }

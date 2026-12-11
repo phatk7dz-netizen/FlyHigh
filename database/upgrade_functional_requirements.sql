@@ -29,9 +29,8 @@ ALTER TABLE `reviews`
   ADD UNIQUE KEY `uq_reviews_booking` (`booking_id`),
   ADD CONSTRAINT `chk_reviews_rating` CHECK (`rating` BETWEEN 1 AND 5);
 
--- Một đơn có tối đa một khoản đặt cọc và một khoản thanh toán phần còn lại.
+-- Payment attempts can share a type within a booking, such as when a QR code expires.
 ALTER TABLE `payments`
-  ADD UNIQUE KEY `uq_payments_booking_type` (`booking_id`, `payment_type`),
   ADD CONSTRAINT `chk_payments_amount` CHECK (`amount` >= 0);
 
 ALTER TABLE `bookings`

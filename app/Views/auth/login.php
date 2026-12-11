@@ -1,1 +1,3 @@
-<?php $title='Đăng nhập'; require __DIR__.'/../layouts/header.php'; ?><h1>Đăng nhập</h1><form method="post" action="<?=e(base_url('/login'))?>"><?=csrf_field()?><input name="email" type="email" placeholder="Email" required><input name="password" type="password" placeholder="Mật khẩu" required><button>Đăng nhập</button></form><a href="<?=e(base_url('/register'))?>">Tạo tài khoản</a><?php require __DIR__.'/../layouts/footer.php'; ?>
+<?php
+$isRegistration = false;
+require __DIR__ . '/customer-form.php';

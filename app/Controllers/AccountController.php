@@ -23,12 +23,20 @@ final class AccountController
         $name = input_text($_POST, 'full_name');
         $phone = input_text($_POST, 'phone');
         $address = input_text($_POST, 'address');
+        $birthDate = input_text($_POST, 'birth_date');
+        $gender = input_text($_POST, 'gender');
         if ($name === '' || !text_fits($name, 150) || !text_fits($address, 255)
             || ($phone !== '' && !valid_phone($phone))) {
             flash('error', 'Vui lòng kiểm tra họ tên, số điện thoại và địa chỉ.');
             redirect('/account');
         }
-        (new Account(Database::connection()))->update((int)$_SESSION['user']['id'], $name, $phone, $address);
+        if (($birthDate !== '' && (!valid_iso_date($birthDate) || $birthDate > date('Y-m-d')))
+            || !in_array($gender, ['', 'male', 'female', 'other'], true)) {
+            flash('error', 'Vui lòng kiểm tra ngày sinh và giới tính.');
+            redirect('/account');
+        }
+        (new Account(Database::connection()))->update((int) $_SESSION['user']['id'], $name, $phone, $address,
+            $birthDate === '' ? null : $birthDate, $gender === '' ? null : $gender);
         $_SESSION['user']['name'] = $name;
         flash('success', 'Đã cập nhật hồ sơ.');
         redirect('/account');
