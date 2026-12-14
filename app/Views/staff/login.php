@@ -1,4 +1,4 @@
-<?php $title = 'Đăng nhập nhân viên'; require __DIR__ . '/../layouts/header.php'; ?>
+<?php $title = 'Đăng nhập nhân viên'; $staffLayout = true; require __DIR__ . '/../layouts/header.php'; ?>
 <section class="staff-login-shell">
     <div class="staff-login-card">
         <p class="staff-eyebrow">FlyHigh · Khu vực nội bộ</p>
