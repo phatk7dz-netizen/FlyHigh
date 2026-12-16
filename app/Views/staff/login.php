@@ -8,9 +8,11 @@ require __DIR__ . '/../layouts/header.php';
         <form class="staff-login-form" method="post" action="<?= e(base_url('/staff/login')) ?>">
             <?= csrf_field() ?>
             <label for="staff-email">Email</label>
-            <input id="staff-email" name="email" type="email" autocomplete="username" value="<?= e($email ?? '') ?>" required>
+            <input id="staff-email" name="email" type="email" maxlength="190" autocomplete="username" value="<?= e($email ?? '') ?>" data-required aria-required="true">
+            <?= form_field_error('email', '/staff/login') ?>
             <label for="staff-password">Mật khẩu</label>
-            <input id="staff-password" name="password" type="password" autocomplete="current-password" required>
+            <input id="staff-password" name="password" type="password" autocomplete="current-password" data-required aria-required="true">
+            <?= form_field_error('password', '/staff/login') ?>
             <button type="submit">Đăng nhập</button>
         </form>
     </div>

@@ -5,6 +5,13 @@ require __DIR__ . '/../layouts/header.php';
 $status = strtolower((string) $payment['transaction_status']);
 $awaitingReview = $status === 'pending' && (float) ($payment['received_amount'] ?? 0) > 0;
 $terminal = $awaitingReview || in_array($status, ['verified','success','failed','expired','rejected'], true);
+$statusLabels = [
+    'verified' => 'Đã xác nhận',
+    'success' => 'Đã xác nhận',
+    'failed' => 'Thất bại',
+    'expired' => 'Đã hết hạn',
+];
+$statusText = $awaitingReview ? 'Chờ nhân viên xác nhận' : ($statusLabels[$status] ?? 'Đang chờ kết quả');
 ?>
 <section class="client-container client-section mock-payment-page">
     <a class="client-back" href="<?= e(base_url('/bookings/' . (int)$payment['booking_id'])) ?>">← Quay về đơn hàng</a>
@@ -18,7 +25,7 @@ $terminal = $awaitingReview || in_array($status, ['verified','success','failed',
             <div><dt>Khoản thanh toán</dt><dd><?= e(payment_type_label($payment['payment_type'])) ?></dd></div>
             <div><dt>Số tiền</dt><dd><?= e(money($payment['amount'])) ?></dd></div>
             <div><dt>Thời gian hết hạn</dt><dd><?= e($payment['due_at']) ?></dd></div>
-            <div><dt>Trạng thái</dt><dd data-mock-status><?= e($awaitingReview ? 'Chờ nhân viên xác nhận' : match ($status) { 'verified','success'=>'Đã xác nhận','failed'=>'Thất bại','expired'=>'Đã hết hạn',default=>'Đang chờ kết quả' }) ?></dd></div>
+            <div><dt>Trạng thái</dt><dd data-mock-status><?= e($statusText) ?></dd></div>
         </dl>
         <?php if ($message = flash('error')): ?><p class="alert alert-error" role="alert"><?= e($message) ?></p><?php endif; ?>
         <?php if ($message = flash('success')): ?><p class="alert alert-success" role="status"><?= e($message) ?></p><?php endif; ?>

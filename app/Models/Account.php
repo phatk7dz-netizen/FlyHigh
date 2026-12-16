@@ -1,20 +1,15 @@
 <?php
 declare(strict_types=1);
 
-final class Account
+function account_find(PDO $db, int $id): ?array
 {
-    public function __construct(private PDO $db) {}
+    $query = $db->prepare('SELECT full_name, email, phone, address, birth_date, gender, google_id FROM users WHERE id = ?');
+    $query->execute([$id]);
+    return $query->fetch() ?: null;
+}
 
-    public function find(int $id): ?array
-    {
-        $query = $this->db->prepare('SELECT full_name, email, phone, address, birth_date, gender, google_id FROM users WHERE id = ?');
-        $query->execute([$id]);
-        return $query->fetch() ?: null;
-    }
-
-    public function update(int $id, string $name, string $phone, string $address, ?string $birthDate, ?string $gender): void
-    {
-        $query = $this->db->prepare('UPDATE users SET full_name = ?, phone = ?, address = ?, birth_date = ?, gender = ? WHERE id = ?');
-        $query->execute([$name, $phone, $address, $birthDate, $gender, $id]);
-    }
+function account_update(PDO $db, int $id, string $name, string $phone, string $address, ?string $birthDate, ?string $gender): void
+{
+    $query = $db->prepare('UPDATE users SET full_name = ?, phone = ?, address = ?, birth_date = ?, gender = ? WHERE id = ?');
+    $query->execute([$name, $phone, $address, $birthDate, $gender, $id]);
 }

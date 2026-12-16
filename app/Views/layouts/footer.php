@@ -3,7 +3,7 @@
     <?php
     require_once __DIR__ . '/../../Models/ClientContent.php';
     try {
-        $clientContact = array_filter((new ClientContent(Database::connection()))->contactSettings());
+        $clientContact = array_filter(client_content_contact_settings(db_connection()));
     } catch (PDOException) {
         $clientContact = [];
     }
@@ -39,8 +39,14 @@
         </div>
     </footer>
 <?php else: ?>
-    <footer>© <?= date('Y') ?> FlyHigh</footer>
+    <footer class="staff-app-footer">© <?= date('Y') ?> FlyHigh</footer>
 <?php endif; ?>
 <script src="<?= e(asset_url('js/app.js') . '?v=' . filemtime(__DIR__ . '/../../../public/assets/js/app.js')) ?>"></script>
+<script type="application/json" id="form-validation-state"><?= form_validation_payload() ?></script>
+<script src="<?= e(asset_url('js/validation.js') . '?v=' . filemtime(__DIR__ . '/../../../public/assets/js/validation.js')) ?>" defer></script>
+<?php if (!empty($chatbotEnabled)): ?>
+    <?php require __DIR__ . '/../partials/chatbot.php'; ?>
+    <script src="<?= e(asset_url('js/chatbot.js') . '?v=' . filemtime(__DIR__ . '/../../../public/assets/js/chatbot.js')) ?>" defer></script>
+<?php endif; ?>
 </body>
 </html>

@@ -25,7 +25,11 @@ final class PHPMailer
 
     public function send(): void
     {
-        $entry = json_encode(['recipient' => $this->recipient, 'body' => $this->AltBody], JSON_THROW_ON_ERROR);
+        $entry = json_encode([
+            'recipient' => $this->recipient,
+            'subject' => $this->Subject,
+            'body' => $this->AltBody,
+        ], JSON_THROW_ON_ERROR);
         if (file_put_contents(getenv('FLYHIGH_QA_MAILBOX'), $entry . "\n", FILE_APPEND | LOCK_EX) === false) {
             throw new \RuntimeException('Could not write QA mailbox.');
         }

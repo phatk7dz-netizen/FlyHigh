@@ -47,6 +47,7 @@ if (tourGallery && typeof tourGallery.showModal === 'function') {
             if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || tourGallery.open) return;
             event.preventDefault();
             image.src = link.href;
+            image.alt = link.querySelector('img').alt;
             tourGallery.showModal();
         });
     });
@@ -103,13 +104,14 @@ if (bookingForm) {
     function updateEstimate() {
         const adults = adultCount.valueAsNumber;
         const children = childCount.valueAsNumber;
+        const selection = vehicle?.selectedOptions[0];
+        const vehicleSelected = Boolean(selection?.value);
+        const vehicleTooSmall = vehicleSelected && adults + children > Number(selection.dataset.seats);
         if (!Number.isInteger(adults) || adults < 1 || !Number.isInteger(children) || children < 0 || adults + children > seats) {
             estimate.value = '';
             return;
         }
-        const total = adults + children;
-        const selection = vehicle?.selectedOptions[0];
-        if (selection?.value && total > Number(selection.dataset.seats)) {
+        if (vehicleTooSmall) {
             estimate.value = 'Loại xe đã chọn không đủ chỗ cho đoàn.';
             return;
         }

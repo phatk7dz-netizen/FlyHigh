@@ -13,9 +13,18 @@
             <div class="staff-results-caption">Có <strong><?= number_format((int) $total) ?></strong> đơn vượt hạn</div>
             <?php if ($bookings === []): ?><div class="staff-empty"><strong>Không có đơn quá hạn</strong><p>Các đơn có deadline thanh toán hoặc hết hạn booking sẽ xuất hiện ở đây.</p></div>
             <?php else: ?><div class="staff-table-wrap"><table class="staff-table"><thead><tr><th>Mã đơn</th><th>Khách hàng</th><th>Tour</th><th>Loại quá hạn</th><th>Thời hạn</th><th>Trạng thái đơn</th><th>Thanh toán</th><th></th></tr></thead><tbody>
-                <?php foreach ($bookings as $booking): ?><tr>
+                <?php foreach ($bookings as $booking):
+                    $overdueText = 'Quá hạn thanh toán còn lại';
+                    if ($booking['overdue_type'] === 'booking_expired') {
+                        $overdueText = 'Booking hết hạn';
+                    } elseif ($booking['overdue_type'] === 'deposit_payment') {
+                        $overdueText = (int) ($booking['waiting_deposit_review'] ?? 0) === 1
+                            ? 'Chờ đối soát cọc'
+                            : 'Quá hạn đặt cọc';
+                    }
+                ?><tr>
                     <td><strong><?= e($booking['booking_code']) ?></strong></td><td><?= e($booking['customer_name']) ?></td><td><?= e($booking['tour_name'] ?? '—') ?></td>
-                    <td><?= e(match ($booking['overdue_type']) { 'booking_expired' => 'Booking hết hạn', 'deposit_payment' => ((int)($booking['waiting_deposit_review']??0)===1?'Chờ đối soát cọc':'Quá hạn đặt cọc'), default => 'Quá hạn thanh toán còn lại' }) ?></td>
+                    <td><?= e($overdueText) ?></td>
                     <td><?= e(staff_datetime($booking['overdue_at'])) ?></td><td><span class="staff-status status-<?= e(staff_status_class($booking['status'])) ?>"><?= e(staff_booking_status_label($booking['status'])) ?></span></td>
                     <td><span class="staff-status status-<?= e(staff_status_class($booking['payment_status'])) ?>"><?= e(staff_payment_status_label($booking['payment_status'])) ?></span></td>
                     <td><a class="staff-row-link" href="<?= e(base_url('/staff/bookings/' . (int) $booking['id'])) ?>">Xem / xử lý</a></td>

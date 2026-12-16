@@ -22,7 +22,7 @@ const mailbox = join(output, db + '-mail.jsonl');
 const logFile = join(output, db + '-php.log');
 const errorFile = join(output, db + '-errors.log');
 const results = [];
-const password = 'FlyHigh-QA-only-' + randomBytes(8).toString('hex');
+const password = 'FlyHigh-QA-1!' + randomBytes(8).toString('hex');
 const users = Object.fromEntries(['admin','staff','customer','other'].map(role => [role, role + '@example.test']));
 const servers = [];
 let base, secondBase, created;
@@ -120,6 +120,8 @@ async function start() {
     sql(readFileSync(join(root, 'database/migrations/2026_12_12_policy_description_and_booking_history.sql')));
     sql(readFileSync(join(root, 'database/migrations/2026_12_13_default_unpaid_cancellation_policy.sql')));
     sql(readFileSync(join(root, 'database/migrations/2026_12_15_admin_cancellation_review.sql')));
+    sql(readFileSync(join(root, 'database/migrations/2026_12_16_create_chatbot_tables.sql')));
+    sql(readFileSync(join(root, 'database/migrations/2026_12_16_validation_limits.sql')));
     const hash = execFileSync(php, ['-r', 'echo password_hash(getenv("FLYHIGH_QA_PASSWORD"), PASSWORD_DEFAULT);'], {
         encoding: 'utf8', windowsHide: true, env: { ...process.env, FLYHIGH_QA_PASSWORD: password },
     });
@@ -142,6 +144,7 @@ async function startServer(mock = false) {
         env: { ...process.env, DB_HOST: '127.0.0.1', DB_PORT: '3306', DB_NAME: db, DB_USER: 'root', DB_PASSWORD: '',
             SMTP_HOST: '127.0.0.1', SMTP_USERNAME: 'qa@example.test', SMTP_PASSWORD: 'qa-only', SMTP_FROM_EMAIL: 'qa@example.test',
             FLYHIGH_QA_MAILBOX: mailbox, FLYHIGH_BANK_BIN: '970400', FLYHIGH_BANK_ACCOUNT: '0000000000',
+            CHATBOT_ENABLED: 'true', OPENAI_API_KEY: '', GEMINI_API_KEY: '',
             APP_ENV: 'testing', PAYMENT_MODE: mock ? 'mock' : 'sepay', APP_URL: origin,
             SEPAY_WEBHOOK_SECRET: 'qa-only-disabled-external', GOOGLE_CLIENT_ID: 'flyhigh-qa.apps.googleusercontent.com',
             GOOGLE_CLIENT_SECRET: 'test-only', GOOGLE_REDIRECT_URI: origin + '/auth/google/callback' },

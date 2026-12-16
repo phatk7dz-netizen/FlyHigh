@@ -15,8 +15,8 @@
         <section class="staff-panel staff-detail-panel"><div class="staff-panel-heading"><div><p class="staff-eyebrow">Quyết định</p><h2>Xử lý báo cáo</h2></div></div>
             <?php if (strtolower((string) $record['report_status']) === 'pending'): ?><p class="staff-warning">Xác nhận vi phạm sẽ chuyển trạng thái đánh giá sang ẩn; nội dung vẫn được lưu, không xóa khỏi database.</p>
                 <form class="staff-action-form" method="post" action="<?= e(base_url('/staff/review-reports/' . (int) $record['report_id'] . '/resolve')) ?>">
-                    <?= csrf_field() ?><label>Kết quả<select name="resolution" required><option value="">Chọn kết quả</option><option value="upheld">Báo cáo đúng — ẩn đánh giá</option><option value="dismissed">Báo cáo không đủ căn cứ — giữ đánh giá</option></select></label>
-                    <label>Ghi chú xử lý<textarea name="note" rows="4" maxlength="5000" required></textarea></label><button class="staff-primary-button" type="submit">Lưu kết quả</button>
+                    <?= csrf_field() ?><label>Kết quả<select name="resolution" data-required aria-required="true"><option value="">Chọn kết quả</option><option value="upheld">Báo cáo đúng — ẩn đánh giá</option><option value="dismissed">Báo cáo không đủ căn cứ — giữ đánh giá</option></select></label>
+                    <label>Ghi chú xử lý<textarea name="note" rows="4" maxlength="5000" data-required aria-required="true"></textarea></label><button class="staff-primary-button" type="submit">Lưu kết quả</button>
                 </form>
             <?php else: ?><p class="staff-muted">Báo cáo đã được xử lý lúc <?= e(staff_datetime($record['reviewed_at'])) ?>.</p><?php endif; ?>
         </section>

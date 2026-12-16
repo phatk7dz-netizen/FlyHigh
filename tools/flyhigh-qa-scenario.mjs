@@ -33,6 +33,14 @@ export async function scenario(ctx) {
     const ops = (module, action, fields) => admin.form('/admin/manage/' + module + '/' + action, fields, '/admin/manage/' + module, 200);
     const save = (module, fields, status = 200) => admin.form('/admin/' + module + '/save', fields, '/admin/' + module, status);
     const remove = (module, id) => admin.form('/admin/' + module + '/delete', { id }, '/admin/' + module, 200);
+    const chatRequest = async (session, path, fields, method = 'POST') => {
+        const home = await session.get('/');
+        const token = home.body.match(/data-csrf="([a-f0-9]+)"/)?.[1];
+        assert(token, 'Missing chatbot CSRF token');
+        return session.request(path, {
+            method, headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': token }, body: JSON.stringify(fields),
+        });
+    };
     const u = {};
     let departureCount = 0;
     const departure = async (fields = {}) => json(await save('departures', { tour_id: need(u.tour), departure_date: date(40 + departureCount++),
@@ -41,7 +49,7 @@ export async function scenario(ctx) {
         const path = '/departures/' + need(id) + '/book';
         const page = await session.get(path);
         return { path, page, fields: { nonce: hidden(page.body, 'nonce'), signature: hidden(page.body, 'signature'), adult_count: 1, child_count: 0,
-            contact_name: 'QA Customer', contact_email: users.customer, contact_phone: '0812345678', passengers: 'QA Adult | 1988-04-03 | female' } };
+            contact_name: 'QA Customer', contact_email: users.customer, contact_phone: '0812345678', child_count: 0 } };
     };
     const book = async (session, id, fields = {}) => {
         const form = await checkout(session, id);
@@ -106,12 +114,110 @@ export async function scenario(ctx) {
         await guest.get(image.image_url);
         has((await guest.get('/tour/' + tour_id)).body, image.image_url);
     });
+    await test('Admin tour edit has five slots and can add or replace one photo at a time', async () => {
+        const tourId = need(u.tour);
+        const path = '/admin/tours?id=' + tourId;
+        const gallery = html => html.match(/<ol class="admin-tour-images">([\s\S]*?)<\/ol>/)[1];
+        const photos = html => Array.from(html.matchAll(/<img src="([^"]+)"/g), match => match[1]);
+        const initialGallery = gallery((await admin.get(path)).body);
+        assert.equal([...initialGallery.matchAll(/<li>/g)].length, 5);
+        assert.equal(photos(initialGallery).length, 1);
+
+        const submitImage = async (id, form) => {
+            const editor = await admin.get(path + '&image_id=' + id);
+            const editorForm = editor.body.match(/<form[^>]*id="tour-image-editor"[\s\S]*?<\/form>/)[0];
+            form.set('_csrf', hidden(editorForm, '_csrf'));
+            form.set('tour_image_editor', hidden(editorForm, 'tour_image_editor'));
+            form.set('tour_id', hidden(editorForm, 'tour_id'));
+            form.set('id', hidden(editorForm, 'id'));
+            const response = await admin.request('/admin/images/save', { method: 'POST', body: form });
+            assert.equal(response.status, 302);
+            assert.equal(response.to, path);
+        };
+        await submitImage(0, new URLSearchParams({ image_url: '/assets/images/client/halong.jpg' }));
+        for (const file of ['hoian.jpg', 'kyoto.jpg', 'sapa.jpg']) {
+            await save('images', { tour_id: tourId, image_url: '/assets/images/client/' + file });
+        }
+
+        const publicPage = (await guest.get('/tour/' + tourId)).body;
+        const publicGallery = photos(publicPage.match(/<section class="tour-detail-gallery"[^>]*>([\s\S]*?)<\/section>/)[1]);
+        const adminGallery = gallery((await admin.get(path)).body);
+        assert.equal(publicGallery.length, 5);
+        assert.deepEqual(photos(adminGallery), publicGallery);
+        const imageIds = [...adminGallery.matchAll(/&amp;image_id=(\d+)#tour-image-editor/g)].map(match => match[1]);
+        assert.equal(imageIds.length, 5);
+        const overLimit = await save('images', { tour_id: tourId, image_url: 'https://example.test/extra.jpg' }, 422);
+        has(JSON.parse(overLimit.body).message, 'đã có đủ 5 ảnh');
+
+        const replace = new FormData();
+        replace.set('image_file', new Blob([readFileSync(join(app, 'public', picture.slice(1)))], { type: 'image/jpeg' }), 'replacement.jpg');
+        await submitImage(imageIds[4], replace);
+        const updated = photos(gallery((await admin.get(path)).body));
+        assert.deepEqual(updated.slice(0, 4), publicGallery.slice(0, 4));
+        assert.equal(updated.length, 5);
+        assert.notEqual(updated[4], publicGallery[4]);
+        await guest.get(updated[4]);
+    });
     await test('Admin rejects invalid image type and oversized upload', async () => {
-        for (const file of [new Blob(['QA plain text']), new Blob([Buffer.alloc(5 * 1024 * 1024 + 1)], { type: 'image/png' })]) {
+        const fixtureJpeg = readFileSync(join(app, 'public', picture.slice(1)));
+        const gif = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64');
+        for (const [file, name] of [
+            [new Blob(['QA plain text']), 'invalid-image.jpg'],
+            [new Blob([Buffer.alloc(5 * 1024 * 1024 + 1)], { type: 'image/png' }), 'large.png'],
+            [new Blob([fixtureJpeg], { type: 'image/jpeg' }), 'image.php'],
+            [new Blob([gif], { type: 'image/gif' }), 'pixel.gif'],
+        ]) {
             const form = new FormData();
-            form.set('tour_id', need(u.tour)); form.set('image_file', file, 'invalid-image');
+            form.set('tour_id', need(u.tour)); form.set('image_file', file, name);
             await save('images', form, 422);
         }
+    });
+    await test('Server rejects invalid catalog dates, prices, references and text lengths', async () => {
+        const fields = { tour_id: need(u.tour), departure_date: date(45), capacity: 5, adult_price: '10000.50', child_price: '5000', status: 'open' };
+        for (const invalid of [
+            { departure_date: '2027-02-30' }, { departure_date: date(-1) }, { return_date: date(44) }, { tour_id: fields.tour_id + 'abc' },
+            { adult_price: '1e6' }, { adult_price: 0 }, { child_price: '10.123' }, { child_price: 0 }, { capacity: '4294967296' },
+        ]) {
+            assert.equal(JSON.parse((await save('departures', { ...fields, ...invalid }, 422)).body).ok, false);
+        }
+        await save('categories', { name: 'ệ'.repeat(151) }, 422);
+    });
+    await test('Tour names permit 255 characters and reject shorter or longer names', async () => {
+        await save('tours', { ...u.tourFields, name: 'Test' }, 422);
+        await save('tours', { ...u.tourFields, name: 'ộ'.repeat(256) }, 422);
+        const name = 'ộ'.repeat(255);
+        const result = json(await save('tours', { ...u.tourFields, name, status: 'draft' }));
+        assert.equal(result.name, name);
+        await remove('tours', result.id);
+    });
+    await test('Server rejects invalid staff, article and settings inputs before saving', async () => {
+        const staffFields = { full_name: 'Validation QA', email: 'validation@example.test', status: 'active', password };
+        for (const fields of [{ phone: 'not-a-phone' }, { password: 'é'.repeat(40) }, { status: 'missing' }]) {
+            const reply = await admin.form('/admin/manage/staff/save', { ...staffFields, ...fields }, '/admin/manage/staff', 422);
+            assert.equal(JSON.parse(reply.body).ok, false);
+        }
+        await admin.form('/admin/manage/posts/save', { title: 'Test', content: 'Test', thumbnail: 'ftp://example.test/photo.jpg' }, '/admin/manage/posts', 422);
+        await admin.form('/admin/manage/settings/save', { setting_key: 'deposit_percent', setting_value: '1e1' }, '/admin/manage/settings', 422);
+        await admin.form('/admin/manage/settings/save', { setting_key: 'deposit_percent', setting_value: '30' }, '/admin/manage/settings', 422);
+        assert.equal(sql("SELECT COUNT(*) FROM users WHERE email='validation@example.test'"), '0');
+    });
+    await test('Guest chatbot uses current tours and keeps no history', async () => {
+        const home = await guest.get('/');
+        has(home.body, 'id="flyhigh-chatbot"');
+        assert(!(await admin.get('/admin/dashboard')).body.includes('id="flyhigh-chatbot"'));
+        assert.equal((await guest.request('/chat/conversations', { method: 'POST' })).status, 403);
+        const session = await chatRequest(guest, '/chat/conversations', {});
+        assert.equal(session.status, 201);
+        const id = json(session).conversation.id;
+        const question = { conversation_id: id, message: 'Lịch khởi hành tour QA FlyHigh Tour?' };
+        const reply = await chatRequest(guest, '/chat/messages', question);
+        assert.equal(reply.status, 200);
+        const data = json(reply);
+        assert.deepEqual(data.cards.map(card => card.id), [need(u.tour)]);
+        assert(data.cards[0].departures.some(departure => departure.id === need(u.departure)));
+        assert.equal((await chatRequest(new Session(), '/chat/messages', question)).status, 404);
+        assert.deepEqual(json(await guest.get('/chat/conversations')).conversations, []);
+        assert.equal(sql('SELECT COUNT(*) FROM chat_messages'), '0');
     });
     await test('Admin search and filters return matching tours and customers', async () => {
         has((await admin.get('/admin/tours?q=FlyHigh&status=active&category_id=' + need(u.category))).body, 'QA FlyHigh Tour');
@@ -179,6 +285,8 @@ export async function scenario(ctx) {
         u.registered = sql("SELECT COUNT(*) FROM users WHERE email='customer@example.test' AND email_verified_at IS NOT NULL") === '1';
         assert(u.registered, 'Verified customer missing');
         assert.equal(verified.to, '/login');
+        assert(mailEntries().some(entry => entry.recipient === users.customer
+            && entry.subject.includes('Đăng ký tài khoản thành công')));
         await buyer.login('/login', users.customer, password, target);
     });
     await test('Guest password login redirects back to chosen tour', async () => {
@@ -188,9 +296,62 @@ export async function scenario(ctx) {
         await session.login('/login', users.customer, password, path);
         if ((await buyer.request('/client/dashboard')).status !== 200) await buyer.login('/login', users.customer, password, '/client/dashboard');
     });
+    await test('Customer chatbot history is private and can be deleted', async () => {
+        need(u.registered);
+        const id = json(await chatRequest(buyer, '/chat/conversations', {})).conversation.id;
+        const reply = json(await chatRequest(buyer, '/chat/messages', { conversation_id: id, message: 'Xin chào' }));
+        has(reply.message, 'Xin chào');
+        assert.equal(json(await buyer.get('/chat/conversations/' + id + '/messages')).messages.length, 2);
+        assert.equal((await guest.get('/chat/conversations/' + id + '/messages', 404)).status, 404);
+        assert.equal((await chatRequest(buyer, '/chat/conversations/' + id, {}, 'DELETE')).status, 200);
+        assert.deepEqual(json(await buyer.get('/chat/conversations')).conversations, []);
+    });
     await test('Guest rejects wrong password and invalid signup fields', async () => {
         assert.equal((await guest.form('/login', { email: users.other, password: 'incorrect-qa-password' })).to, '/login');
         assert.equal((await guest.form('/register', { name: '', email: 'invalid', phone: 'xyz', password, password_confirmation: password })).to, '/register');
+    });
+    await test('Registration enforces identity and password rules and keeps all 64 Unicode characters', async () => {
+        const session = new Session();
+        const email = 'unicode-password@example.test';
+        const longPassword = ' Aa1!' + 'ế'.repeat(58) + ' ';
+        const fields = { name: '  Nguyễn-An  ', email, phone: '0912345678', password: longPassword, password_confirmation: longPassword };
+        for (const [invalid, field] of [
+            [{ name: 'A' }, 'name'], [{ name: 'Nguyễn 2' }, 'name'],
+            [{ name: 'a'.repeat(101) }, 'name'],
+            [{ phone: '09812345678' }, 'phone'], [{ phone: '0123456789' }, 'phone'],
+            [{ phone: '0912345678 ' }, 'phone'], [{ email: ' bad@example.test' }, 'email'],
+            [{ password: 'abcdefg1!', password_confirmation: 'abcdefg1!' }, 'password'],
+            [{ password: longPassword + '!', password_confirmation: longPassword + '!' }, 'password'],
+            [{ password_confirmation: longPassword.trim() }, 'password_confirmation'],
+            [{ email: users.customer }, 'email'],
+        ]) {
+            assert.equal((await session.form('/register', { ...fields, ...invalid })).to, '/register');
+            has((await session.get('/register')).body, 'data-field-error="' + field + '"');
+        }
+        assert.equal((await session.form('/register', fields)).to, '/register/verify');
+        const code = otp(email);
+        await session.form('/register/verify', { otp: code + ' ' });
+        assert.equal(sql("SELECT COUNT(*) FROM users WHERE email='unicode-password@example.test'"), '0');
+        assert.equal((await session.form('/register/verify', { otp: code })).to, '/login');
+        assert.equal(sql("SELECT full_name FROM users WHERE email='unicode-password@example.test'"), 'Nguyễn-An');
+        assert.equal((await session.form('/login', { email, password: longPassword.trim() })).to, '/login');
+        await session.login('/login', email, longPassword, '/client/dashboard');
+    });
+    await test('Direct form posts reject HTML in names and keep non-sensitive fields', async () => {
+        const session = new Session();
+        const name = '<b>Bad name</b>';
+        const email = 'validation-input@example.test';
+        const quickPassword = 'QA-private-password-481';
+        await session.form('/register', { name, email, phone: '1234567', password: quickPassword, password_confirmation: quickPassword });
+        const page = (await session.get('/register')).body;
+        has(page, 'data-field-error="name"');
+        has(page, 'data-field-error="phone"');
+        has(page, 'value="&lt;b&gt;Bad name&lt;/b&gt;"');
+        has(page, email);
+        assert(!page.includes(quickPassword));
+        assert.equal(sql("SELECT COUNT(*) FROM users WHERE email='validation-input@example.test'"), '0');
+        const invalid = await session.form('/register', new URLSearchParams({ 'name[]': 'Invalid', email }), '/register', 422);
+        has(invalid.body, 'không đúng định dạng');
     });
     await test('Expired signup OTP does not create an account', async () => {
         const session = new Session(), email = 'expired@example.test';
@@ -266,7 +427,8 @@ export async function scenario(ctx) {
         const fullReviewPath = '/staff/transactions/' + row[3];
         await mockStaff.form(fullReviewPath + '/confirm', { received_amount: '1200000', transaction_reference: row[4], note: 'QA accepts mock invoice' }, fullReviewPath);
         assert.equal(sql('SELECT status,payment_status,remaining_amount FROM bookings WHERE id=' + id), 'confirmed\tpaid\t0.00');
-        assert(mailEntries().filter(entry => entry.recipient === users.customer && entry.body.includes(code)).length >= 2);
+        assert(mailEntries().some(entry => entry.recipient === users.customer && entry.body.includes(code)
+            && entry.subject.includes('Tour booking confirmed')));
         assert.equal(sql("SELECT COUNT(*),SUM(pt.received_amount) FROM payments p JOIN payment_transactions pt ON pt.payment_id=p.id WHERE p.booking_id=" + id + " AND pt.status='verified'"), '1\t1200000.00');
         const ajax = JSON.parse((await mockBuyer.get('/payments/' + id + '/status')).body);
         assert.equal(ajax.payment_status, 'paid'); assert.equal(ajax.mock_transaction.transaction_status, 'verified');
@@ -315,16 +477,17 @@ export async function scenario(ctx) {
     });
     await test('Checkout blocks invalid counts, contacts and requests for too many seats', async () => {
         const { path, page, fields } = await checkout(buyer, u.departure);
-        for (const invalid of [{ adult_count: 0 }, { adult_count: -1 }, { contact_phone: 'abc' }, { contact_email: 'invalid' }]) {
+        for (const invalid of [{ adult_count: 0 }, { adult_count: -1 }, { contact_phone: 'abc' }, { contact_email: 'invalid' }, { pickup_location: 'Chưa chọn xe' }]) {
             await buyer.form(path, { ...fields, ...invalid }, page, 422);
         }
-        await buyer.form(path, { ...fields, passengers: Array(7).fill('QA Passenger').join('\n') }, page, 409);
+        await buyer.form(path, { ...fields, child_count: 6 }, page, 422);
         assert.equal(seats(u.departure), '0');
     });
     await test('Customer books with child and shuttle, retry does not double reserve', async () => {
         const { path, page, fields } = await checkout(buyer, u.departure);
         const vehicleType = sql("SELECT id FROM vehicle_types WHERE name='QA shuttle'");
-        const booking = { ...fields, passengers: fields.passengers + '\nQA Child | 2016-03-15 | male', vehicle_type_id: vehicleType,
+        const booking = { ...fields, child_count: 1, vehicle_type_id: vehicleType,
+            total_amount: '1', adult_price: '1', deposit_amount: '0',
             pickup_location: 'QA station', dropoff_location: 'QA hotel', pickup_time: date(39) + 'T08:00' };
         const first = await buyer.form(path, booking, page);
         u.booking = Number(first.to.split('/').at(-1));
@@ -332,14 +495,37 @@ export async function scenario(ctx) {
         assert.equal(sql('SELECT total_amount,deposit_amount,remaining_amount,adult_count,child_count FROM bookings WHERE id=' + u.booking),
             '2000000.00\t500000.00\t1500000.00\t1\t1');
         assert.equal(seats(u.departure), '2');
-        assert.equal(sql('SELECT COUNT(*) FROM booking_passengers WHERE booking_id=' + u.booking), '2');
+        assert.equal(sql('SELECT full_name FROM booking_passengers WHERE booking_id=' + u.booking), fields.contact_name);
         assert.equal(sql('SELECT status FROM booking_vehicles WHERE booking_id=' + u.booking), 'requested');
     });
     await test('Customer lists and reads their passenger and pickup data', async () => {
         const path = '/bookings/' + need(u.booking);
         has((await buyer.get('/bookings')).body, path);
         const detail = await buyer.get(path);
-        for (const text of ['QA Adult','QA Child','QA shuttle','QA station']) has(detail.body, text);
+        for (const text of ['QA Customer','QA shuttle','QA station']) has(detail.body, text);
+    });
+    await test('Support stores free text safely and renders HTML as text', async () => {
+        need(u.registered);
+        await buyer.form('/support', { request_type: 'general', content: 'Quá ngắn' });
+        has((await buyer.get('/support')).body, 'data-field-error="content"');
+        await buyer.form('/support', { request_type: 'general', content: 'ộ'.repeat(2001) });
+        has((await buyer.get('/support')).body, 'data-field-error="content"');
+        const content = "Thông tin <b data-validation-probe>Test</b> SELECT 'demo';";
+        await buyer.form('/support', { request_type: 'general', content });
+        const body = (await buyer.get('/support')).body;
+        has(body, '&lt;b data-validation-probe&gt;Test&lt;/b&gt;');
+        has(body, 'SELECT &#039;demo&#039;;');
+        assert(!body.includes('<b data-validation-probe>'));
+    });
+    await test('Admin cannot reduce departure capacity below reserved seats', async () => {
+        const id = need(u.departure);
+        const original = json(await admin.get('/admin/departures/record?id=' + id));
+        const response = await save('departures', {
+            id, tour_id: original.tour_id, departure_date: original.departure_date,
+            adult_price: original.adult_price, child_price: original.child_price, status: original.status, capacity: 1,
+        }, 422);
+        has(JSON.parse(response.body).message, 'số chỗ đã đặt');
+        assert.equal(json(await admin.get('/admin/departures/record?id=' + id)).capacity, original.capacity);
     });
     await test('Roles and ownership enforce ordinary navigation boundaries', async () => {
         assert.equal((await buyer.get('/staff/dashboard', 302)).to, '/staff/login');
@@ -407,7 +593,7 @@ export async function scenario(ctx) {
         const id = need(u.booking), path = '/staff/bookings/' + id;
         const code = sql('SELECT booking_code FROM bookings WHERE id=' + id);
         has((await staff.get('/staff/bookings?q=' + code + '&status=pending')).body, code);
-        has((await staff.get(path)).body, 'QA Child');
+        has((await staff.get(path)).body, 'QA Customer');
         await staff.form(path + '/confirm', {}, path);
         assert.match(bookingState(id), /^pending/);
     });
@@ -426,8 +612,8 @@ export async function scenario(ctx) {
         assert.match(bookingState(id), /^pending/);
         await staff.form(path + '/confirm', {}, path);
         assert.equal(bookingState(id), 'confirmed');
-        has((await admin.get('/admin/bookings/' + id)).body, 'QA Child');
-        has((await buyer.get('/bookings/' + id)).body, 'Đã xác nhận');
+        has((await admin.get('/admin/bookings/' + id)).body, 'QA Customer');
+        has((await buyer.get('/bookings/' + id)).body, 'Đặt tour thành công');
         assert.equal(sql("SELECT COUNT(*) FROM booking_status_histories WHERE new_status='confirmed' AND booking_id=" + id), '1');
     });
     await test('Customer pays 75% under simulation, duplicate reference rejected', async () => {
@@ -602,7 +788,7 @@ export async function scenario(ctx) {
         const id = need(Number(sql('SELECT id FROM cancellation_requests WHERE booking_id=' + u.cancelled)));
         const code = sql('SELECT booking_code FROM bookings WHERE id=' + u.cancelled);
         assert(mailEntries().some(entry => entry.recipient === users.customer && entry.body.includes(code)
-            && entry.body.includes('đã nhận yêu cầu hủy')));
+            && entry.subject.includes('Cancellation request received')));
         const staffPath = '/staff/cancellations/' + id;
         const occupied = seats(u.departure);
         await staff.form(staffPath + '/submit', { note: 'QA forwarded paid cancellation' }, staffPath);
@@ -616,7 +802,7 @@ export async function scenario(ctx) {
         await admin.form(reviewAction, { request_id: id, decision: 'approve', quote }, reviewPath);
         assert.equal(bookingState(u.cancelled), 'cancelled');
         assert(mailEntries().some(entry => entry.recipient === users.customer && entry.body.includes(code)
-            && entry.body.includes('đã được hủy thành công')));
+            && entry.subject.includes('Tour cancellation approved')));
         assert.equal(seats(u.departure), String(Number(occupied) - 1));
         u.refund = need(Number(sql('SELECT id FROM refunds WHERE cancellation_request_id=' + id)));
         assert.equal(sql('SELECT proposed_amount,refund_status FROM refunds WHERE id=' + u.refund), '180000.00\tapproved');
@@ -716,7 +902,8 @@ export async function scenario(ctx) {
         ['Admin', admin, ['bookings','departures','prices','destinations','images','manage/refunds','manage/reviews','manage/settings'].map(path => '/admin/' + path)],
     ]) for (const url of urls) await test(role + ' renders ' + url, async () => has((await session.get(url)).body, 'staff-shell'));
     await test('Closed departure and draft tour cannot be booked', async () => {
-        const expired = await departure({ departure_date: date(-2) });
+        const expired = await departure();
+        sql('UPDATE tour_departures SET departure_date=CURDATE()-INTERVAL 2 DAY WHERE id=' + expired);
         assert(!(await buyer.get('/departures/' + expired + '/book')).body.includes('data-booking-form'));
         const draft = json(await save('tours', { ...u.tourFields, name: 'QA Draft Tour', status: 'draft' }));
         await guest.get('/tour/' + draft.id, 404);
@@ -753,7 +940,7 @@ export async function scenario(ctx) {
         assert(!(await guest.get('/tour/' + need(u.tour))).body.includes('/departures/' + id + '/book'));
         assert(!(await buyer.get('/departures/' + id + '/book')).body.includes('data-booking-form'));
     });
-    await browserCases(ctx, u);
+    await browserCases(ctx, { ...u, departure: await departure() });
     await test('Staff completes elapsed tour, sample customer reviews, Admin hides it', async () => {
         const booking = need(u.booking), id = need(u.departure);
         sql('UPDATE tour_departures SET departure_date=CURDATE()-INTERVAL 2 DAY,return_date=CURDATE()-INTERVAL 1 DAY WHERE id=' + id);

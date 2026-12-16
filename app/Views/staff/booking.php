@@ -42,7 +42,7 @@ require __DIR__ . '/../layouts/header.php';
                         <?= csrf_field() ?>
                         <input type="hidden" name="cash_deposit_amount" value="<?= e($booking['deposit_due']) ?>">
                         <label class="staff-cash-check">
-                            <input type="checkbox" name="cash_deposit_received" value="1" required>
+                            <input type="checkbox" name="cash_deposit_received" value="1" data-required aria-required="true">
                             <span>Đã nhận tiền cọc bằng tiền mặt <strong><?= e(money($booking['deposit_due'])) ?></strong></span>
                         </label>
                         <button class="staff-primary-button" type="submit">Ghi nhận cọc và xác nhận đơn</button>
@@ -52,7 +52,7 @@ require __DIR__ . '/../layouts/header.php';
                     <?= csrf_field() ?>
                     <?php if ($booking['office_payment']): ?>
                         <label class="staff-cash-check">
-                            <input type="checkbox" name="office_cash_received" value="1" required>
+                            <input type="checkbox" name="office_cash_received" value="1" data-required aria-required="true">
                             <span><?= $canRecordOfficeBalance ? 'Đã nhận đủ số dư bằng tiền mặt' : 'Đã nhận đủ tiền mặt tại văn phòng' ?>
                                 <strong><?= e(money($booking['outstanding_amount'])) ?></strong></span>
                         </label>
@@ -63,7 +63,7 @@ require __DIR__ . '/../layouts/header.php';
                 </form>
                 <?php if ($isPending): ?>
                 <details class="staff-danger-details"><summary>Từ chối đơn</summary><form class="staff-action-form" method="post" action="<?= e(base_url('/staff/bookings/' . (int) $booking['id'] . '/reject')) ?>">
-                    <?= csrf_field() ?><label>Lý do từ chối<textarea name="reason" rows="3" maxlength="5000" required></textarea></label><button class="staff-danger-button" type="submit">Từ chối đơn</button>
+                    <?= csrf_field() ?><label>Lý do từ chối<textarea name="reason" rows="3" maxlength="5000" data-required aria-required="true"></textarea></label><button class="staff-danger-button" type="submit">Từ chối đơn</button>
                 </form></details>
                 <?php endif; ?>
                 </div>

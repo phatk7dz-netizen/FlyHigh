@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+const TOUR_IMAGE_LIMIT = 5;
+
 // Load local configuration without requiring a third-party dotenv package.
 $envFile = dirname(__DIR__) . '/.env';
 if (is_file($envFile) && is_readable($envFile)) {

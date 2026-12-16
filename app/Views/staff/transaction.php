@@ -20,16 +20,16 @@
             <?php if (strtolower((string) $record['transaction_status']) === 'pending' && !in_array(strtolower((string) $record['booking_status']), ['cancelled', 'canceled', 'rejected', 'completed'], true)): ?>
                 <p class="staff-warning"><?= $record['method'] === 'mock' ? 'Đây là chứng từ thanh toán giả lập để kiểm thử, không có tiền thật. Chỉ chấp nhận để hoàn tất kịch bản kiểm thử.' : 'Chỉ xác nhận sau khi đối chiếu khoản tiền thực vào tài khoản và mã tham chiếu với chứng từ. Không xác nhận theo nội dung khách tự nhập.' ?></p>
                 <form class="staff-action-form" method="post" action="<?= e(base_url('/staff/transactions/' . (int) $record['transaction_id'] . '/confirm')) ?>">
-                    <?= csrf_field() ?><label>Số tiền thực nhận<input name="received_amount" type="number" min="0.01" step="0.01" value="<?= $record['bank_reported_amount'] !== null ? e(number_format((float)$record['bank_reported_amount'], 2, '.', '')) : '' ?>" required></label>
-                    <label>Mã giao dịch ngân hàng / chứng từ<input name="transaction_reference" maxlength="150" value="<?= e($record['transaction_reference'] ?: ($record['method'] === 'mock' ? $record['transfer_content'] : '')) ?>" required></label>
-                    <label>Căn cứ đối soát<textarea name="note" rows="3" maxlength="5000" placeholder="Ghi rõ thông tin chứng từ/nguồn đã đối chiếu" required></textarea></label>
+                    <?= csrf_field() ?><label>Số tiền thực nhận<input name="received_amount" type="number" min="0.01" max="9999999999.99" step="0.01" value="<?= $record['bank_reported_amount'] !== null ? e(number_format((float)$record['bank_reported_amount'], 2, '.', '')) : '' ?>" data-required aria-required="true"></label>
+                    <label>Mã giao dịch ngân hàng / chứng từ<input name="transaction_reference" maxlength="150" value="<?= e($record['transaction_reference'] ?: ($record['method'] === 'mock' ? $record['transfer_content'] : '')) ?>" data-required aria-required="true"></label>
+                    <label>Căn cứ đối soát<textarea name="note" rows="3" maxlength="5000" placeholder="Ghi rõ thông tin chứng từ/nguồn đã đối chiếu" data-required aria-required="true"></textarea></label>
                     <button class="staff-primary-button" type="submit"><?= $record['method'] === 'mock' ? 'Chấp nhận giao dịch giả lập' : 'Xác nhận số tiền đã nhận' ?></button>
                 </form>
             <?php else: ?><p class="staff-muted">Giao dịch không còn ở trạng thái chờ hoặc booking đã đóng. Không thể xác nhận thêm.</p><?php endif; ?>
             <?php if (strtolower((string) $record['transaction_status']) === 'pending'): ?>
                 <details class="staff-danger-details"><summary>Ghi nhận không có tiền</summary><p>Chỉ dùng sau khi đã kiểm tra tài khoản nhận tiền. Thao tác này đặt số tiền giao dịch về 0 và không đánh dấu thanh toán.</p>
                     <form class="staff-action-form" method="post" action="<?= e(base_url('/staff/transactions/' . (int) $record['transaction_id'] . '/no-funds')) ?>">
-                        <?= csrf_field() ?><label>Lý do / kết quả đối soát<textarea name="reason" rows="3" maxlength="5000" required></textarea></label><button class="staff-danger-button" type="submit">Ghi nhận không nhận được tiền</button>
+                        <?= csrf_field() ?><label>Lý do / kết quả đối soát<textarea name="reason" rows="3" maxlength="5000" data-required aria-required="true"></textarea></label><button class="staff-danger-button" type="submit">Ghi nhận không nhận được tiền</button>
                     </form>
                 </details>
             <?php endif; ?>

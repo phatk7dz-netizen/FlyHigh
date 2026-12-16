@@ -13,7 +13,7 @@
         </dl></section>
         <section class="staff-panel staff-detail-panel"><div class="staff-panel-heading"><div><p class="staff-eyebrow">Xử lý</p><h2>Cập nhật yêu cầu</h2></div></div>
             <?php if (in_array(strtolower((string) $record['status']), ['new', 'processing'], true)): ?><form class="staff-action-form" method="post" action="<?= e(base_url('/staff/support-requests/' . (int) $record['id'] . '/update')) ?>">
-                <?= csrf_field() ?><label>Trạng thái<select name="status" required><option value="processing" <?= strtolower((string) $record['status']) === 'processing' ? 'selected' : '' ?>>Đang xử lý / tiếp nhận</option><option value="resolved">Hoàn tất</option></select></label>
+                <?= csrf_field() ?><label>Trạng thái<select name="status" data-required aria-required="true"><option value="processing" <?= strtolower((string) $record['status']) === 'processing' ? 'selected' : '' ?>>Đang xử lý / tiếp nhận</option><option value="resolved">Hoàn tất</option></select></label>
                 <label>Nội dung phản hồi<textarea name="response" rows="5" maxlength="10000" placeholder="Bắt buộc khi hoàn tất"><?= e($record['staff_response'] ?? '') ?></textarea></label>
                 <button class="staff-primary-button" type="submit">Lưu cập nhật</button>
             </form><?php else: ?><p class="staff-muted">Yêu cầu đã hoàn tất và không thể sửa lại.</p><?php endif; ?>

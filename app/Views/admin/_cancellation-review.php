@@ -38,10 +38,10 @@ $reviewAction = $reviewPath . '/cancellation';
                     <?= csrf_field() ?>
                     <input type="hidden" name="request_id" value="<?= $requestId ?>">
                     <input type="hidden" name="decision" value="approve">
-                    <input type="hidden" name="quote" value="<?= e(StaffOperations::cancellationQuote($decision)) ?>">
+                    <input type="hidden" name="quote" value="<?= e(staff_operations_cancellation_quote($decision)) ?>">
                     <?php if ($decision['manual_allowed']): ?>
-                        <label>Tỷ lệ hoàn cho riêng đơn này (%)<input type="number" name="refund_percent" min="0" max="100" step="0.01" required></label>
-                        <label>Lý do quyết định<textarea name="note" rows="2" maxlength="2800" required></textarea></label>
+                        <label>Tỷ lệ hoàn cho riêng đơn này (%)<input type="number" name="refund_percent" min="0" max="100" step="0.01" data-required aria-required="true"></label>
+                        <label>Lý do quyết định<textarea name="note" rows="2" maxlength="2800" data-required aria-required="true"></textarea></label>
                     <?php endif; ?>
                     <div><button class="staff-primary-button" type="submit">Duyệt hủy</button></div>
                 </form>
@@ -52,7 +52,7 @@ $reviewAction = $reviewPath . '/cancellation';
                     <?= csrf_field() ?>
                     <input type="hidden" name="request_id" value="<?= $requestId ?>">
                     <input type="hidden" name="decision" value="reject">
-                    <label>Lý do từ chối<textarea name="note" rows="2" maxlength="5000" required></textarea></label>
+                    <label>Lý do từ chối<textarea name="note" rows="2" maxlength="5000" data-required aria-required="true"></textarea></label>
                     <button class="staff-danger-button" type="submit">Từ chối</button>
                 </form>
             </details>

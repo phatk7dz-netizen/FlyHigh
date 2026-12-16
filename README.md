@@ -64,6 +64,8 @@ Với database hiện hữu, chỉ chạy migration phù hợp với schema đó
 
 Để cài chính sách hủy tour mặc định sau khi đã chạy migrations admin/staff, chạy lần lượt các migrations `2026_12_12_policy_description_and_booking_history.sql`, `2026_12_13_default_unpaid_cancellation_policy.sql` và `2026_12_14_default_paid_cancellation_policy.sql` trong `database/migrations/`. Các mức mặc định chỉ được thêm cho nhóm đơn chưa có chính sách.
 
+Để dùng Trợ lý FlyHigh trên giao diện khách hàng, chạy `database/migrations/2026_12_16_create_chatbot_tables.sql`. Chatbot trả lời bằng dữ liệu tour và hướng dẫn có sẵn khi chưa cấu hình AI. Để dùng một nhà cung cấp AI, đặt `CHATBOT_PROVIDER` cùng khóa và tên mô hình tương ứng trong `.env`. Đặt `CHATBOT_ENABLED=false` để tắt chatbot.
+
 Luồng nhân viên gửi đề xuất hủy để quản trị viên duyệt dùng migration `database/migrations/2026_12_15_admin_cancellation_review.sql`.
 
 Để gửi OTP thật, cấu hình SMTP trong `.env` bằng Gmail App Password hoặc một SMTP server hợp lệ. Google OAuth cần callback URL khớp cấu hình Google Cloud. SePay cần tài khoản nhận tiền, secret HMAC và webhook URL HTTPS công khai; môi trường local không nhận webhook trực tiếp từ SePay.

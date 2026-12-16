@@ -3,14 +3,19 @@ $title = 'Chính sách hủy và hoàn tiền';
 $activePage = 'policies';
 $policyPath = '/admin/manage/policies';
 $fields = $submitted + ($detail ?? []);
-$scope = CancellationPolicy::scope($fields['applies_to'] ?? null);
-$paidPolicyActive = (bool) array_filter($rows, static fn(array $row): bool =>
-    $row['status'] === 'active' && CancellationPolicy::scope($row['applies_to']) === 'paid');
+$scope = cancellation_policy_scope($fields['applies_to'] ?? null);
+$paidPolicyActive = false;
+foreach ($rows as $row) {
+    if ($row['status'] === 'active' && cancellation_policy_scope($row['applies_to']) === 'paid') {
+        $paidPolicyActive = true;
+        break;
+    }
+}
 require __DIR__ . '/../layouts/header.php';
 ?>
 <section class="staff-shell">
     <?php require __DIR__ . '/_sidebar.php'; ?>
-    <div class="staff-content admin-main admin-policies">
+    <div class="staff-content admin-policies">
         <div class="staff-topbar">
             <div><p class="staff-eyebrow">Quản trị FlyHigh</p><h1>Chính sách hủy và hoàn tiền</h1></div>
             <a class="staff-primary-link" href="<?= e(base_url($policyPath)) ?>#policy-form">Thêm chính sách</a>
@@ -31,7 +36,7 @@ require __DIR__ . '/../layouts/header.php';
                         </select>
                     </label>
                     <label>Số ngày tối thiểu trước khởi hành
-                        <input name="days_before" type="number" min="0" max="2147483647" step="1" value="<?= e($fields['days_before'] ?? '') ?>" required>
+                        <input name="days_before" type="number" min="0" max="2147483647" step="1" value="<?= e($fields['days_before'] ?? '') ?>" data-required aria-required="true">
                     </label>
                     <label data-policy-percent>Tỷ lệ hoàn trên số tiền đã nhận (%)
                         <input name="refund_percent" type="number" min="0" max="100" step="0.01" value="<?= e($fields['refund_percent'] ?? '') ?>">
@@ -69,7 +74,7 @@ require __DIR__ . '/../layouts/header.php';
                             <?php foreach ($rows as $row): $active = $row['status'] === 'active'; ?>
                                 <tr>
                                     <td>Từ <?= (int) $row['days_before'] ?> ngày</td>
-                                    <td><?= CancellationPolicy::scope($row['applies_to']) === 'unpaid' ? 'Chưa thu tiền' : 'Đã thu tiền' ?></td>
+                                    <td><?= cancellation_policy_scope($row['applies_to']) === 'unpaid' ? 'Chưa thu tiền' : 'Đã thu tiền' ?></td>
                                     <td><?= e($row['refund_percent']) ?>%</td>
                                     <td><?= $active ? 'Đang áp dụng' : 'Chưa áp dụng' ?></td>
                                     <td class="policy-description"><?= e($row['description'] ?: '—') ?></td>
@@ -134,7 +139,7 @@ require __DIR__ . '/../layouts/header.php';
         const appliesToPaid = scope.value === 'paid';
         form.querySelector('[data-policy-percent]').hidden = !appliesToPaid;
         percent.disabled = !appliesToPaid;
-        percent.required = appliesToPaid;
+        percent.toggleAttribute('data-required', appliesToPaid);
     }
     scope.addEventListener('change', updateScope);
     form.addEventListener('submit', event => {

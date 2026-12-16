@@ -1,0 +1,32 @@
+.form-field-error {
+    display: block;
+    width: 100%;
+    margin: 4px 0 0;
+    color: #a72922;
+    font-size: .8rem;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+:is(input, select, textarea)[aria-invalid="true"],
+:is(input, select, textarea):has(+ .form-field-error) {
+    border-color: #b33229 !important;
+    box-shadow: 0 0 0 1px #b33229;
+}
+
+input[type="checkbox"][aria-invalid="true"] {
+    outline: 1px solid #b33229;
+}
+
+.password-rules {
+    margin: 5px 0;
+    padding: 0;
+    list-style: none;
+    font-size: .75rem;
+    line-height: 1.55;
+}
+
+.password-rules .is-met {
+    color: #246e49;
+    font-weight: 650;
+}

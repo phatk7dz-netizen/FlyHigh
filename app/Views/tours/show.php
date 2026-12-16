@@ -5,7 +5,13 @@ require __DIR__ . '/../layouts/header.php';
 $photos = array_values(array_unique(array_filter(array_map('client_image_url', $tour['photos']))));
 $fallback = client_destination_photo($tour['destination']);
 $cover = $photos[0] ?? client_image_url($tour['destination_image']) ?? $fallback;
-$galleryPhotos = array_slice($photos ?: array_filter([$cover]), 0, 5);
+$galleryPhotos = array_slice($photos ?: array_filter([$cover]), 0, TOUR_IMAGE_LIMIT);
+$photoCredits = [];
+foreach ($galleryPhotos as $photo) {
+    if ($credit = tour_image_credit($photo)) {
+        $photoCredits[$photo] = $credit;
+    }
+}
 $firstDeparture = $tour['departures'][0] ?? null;
 ?>
 <div class="client-container tour-detail-page">
@@ -13,17 +19,31 @@ $firstDeparture = $tour['departures'][0] ?? null;
     <section class="tour-detail-gallery" aria-label="Ảnh tour">
         <?php foreach ($galleryPhotos as $index => $photo): ?>
             <a class="tour-detail-photo <?= $index === 0 ? 'tour-detail-photo-main' : '' ?>" href="<?= e($photo) ?>" data-tour-photo aria-label="Xem ảnh <?= $index + 1 ?> của tour">
-                <img src="<?= e($photo) ?>" alt="<?= e($index === 0 ? $tour['name'] : $tour['destination']) ?>" <?= $index > 0 ? 'loading="lazy"' : '' ?> data-photo data-fallback="<?= e($fallback) ?>">
+                <img src="<?= e($photo) ?>" alt="<?= e($photoCredits[$photo]['caption'] ?? ($index === 0 ? $tour['name'] : $tour['destination'])) ?>" <?= $index > 0 ? 'loading="lazy"' : '' ?> data-photo data-fallback="<?= e($fallback) ?>">
                 <?php if ($index === 0): ?><span class="tour-detail-caption"><small><?= e($tour['destination']) ?> · <?= (int) $tour['duration_days'] ?> ngày</small><strong><?= e($tour['name']) ?></strong></span><?php endif; ?>
             </a>
         <?php endforeach; ?>
-        <?php if (count($galleryPhotos) > 1): ?><span class="tour-gallery-more"><?= count($photos) ?> ảnh</span><?php endif; ?>
+        <?php if (count($galleryPhotos) > 1): ?><span class="tour-gallery-more"><?= count($galleryPhotos) ?> ảnh</span><?php endif; ?>
     </section>
     <?php if ($galleryPhotos): ?>
         <dialog class="client-image-dialog" data-tour-gallery aria-label="Ảnh tour">
             <form method="dialog"><button class="client-btn" type="submit">Đóng ảnh</button></form>
             <img alt="<?= e($tour['name']) ?>" data-tour-gallery-image>
         </dialog>
+    <?php endif; ?>
+    <?php if ($photoCredits): ?>
+        <details class="tour-photo-credits">
+            <summary>Nguồn ảnh</summary>
+            <ul>
+                <?php foreach ($photoCredits as $credit): ?>
+                    <li>
+                        <a href="<?= e($credit['source']) ?>"><?= e($credit['caption']) ?></a>
+                        · <?= e($credit['author']) ?> · <a href="<?= e($credit['licenseUrl']) ?>"><?= e($credit['license']) ?></a>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+            <small>Ảnh được điều chỉnh kích thước để hiển thị trên web.</small>
+        </details>
     <?php endif; ?>
 
     <nav class="tour-detail-tabs" aria-label="Mục thông tin tour">

@@ -1,4 +1,4 @@
-<aside class="staff-sidebar admin-sidebar">
+<aside class="staff-sidebar">
     <div class="staff-sidebar-heading">
         <a class="staff-brand" href="<?= e(base_url('/admin/dashboard')) ?>">FlyHigh <span>Quản trị</span></a>
         <button class="staff-sidebar-toggle" type="button" aria-controls="admin-navigation" aria-label="Thu gọn điều hướng" aria-expanded="true" data-staff-sidebar-toggle>‹</button>

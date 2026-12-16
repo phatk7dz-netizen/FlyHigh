@@ -2,15 +2,23 @@
 $title = 'Chính sách đặt tour';
 $clientLayout = true;
 require __DIR__ . '/../layouts/header.php';
-$rate = is_numeric($settings['deposit_percent'] ?? null) ? max(0, min(100, (float) $settings['deposit_percent'])) : 25;
+$rate = BOOKING_DEPOSIT_PERCENT;
 $hours = filter_var($settings['deposit_deadline_hours'] ?? 48, FILTER_VALIDATE_INT);
 $hours = max(1, min(720, $hours === false ? 48 : $hours));
 $advanceDays = filter_var($settings['minimum_booking_advance_days'] ?? 3, FILTER_VALIDATE_INT);
 $advanceDays = max(0, min(365, $advanceDays === false ? 3 : $advanceDays));
 $balanceDays = filter_var($settings['balance_deadline_days_before_departure'] ?? 3, FILTER_VALIDATE_INT);
 $balanceDays = max(0, min(365, $balanceDays === false ? 3 : $balanceDays));
-$paidPolicies = array_filter($policies, static fn(array $policy): bool => CancellationPolicy::scope($policy['applies_to']) === 'paid');
-$unpaidPolicies = array_filter($policies, static fn(array $policy): bool => CancellationPolicy::scope($policy['applies_to']) === 'unpaid');
+$paidPolicies = [];
+$unpaidPolicies = [];
+foreach ($policies as $policy) {
+    $scope = cancellation_policy_scope($policy['applies_to']);
+    if ($scope === 'paid') {
+        $paidPolicies[] = $policy;
+    } elseif ($scope === 'unpaid') {
+        $unpaidPolicies[] = $policy;
+    }
+}
 ?>
 <div class="client-container client-section policy-page">
     <header class="policy-hero">
@@ -63,12 +71,15 @@ $unpaidPolicies = array_filter($policies, static fn(array $policy): bool => Canc
                         <?php foreach ($paidPolicies as $policy):
                             $days = (int) $policy['days_before'];
                             if ($nextThreshold === $days) continue;
-                            $range = match (true) {
-                                $nextThreshold === null => 'Từ ' . $days . ' ngày trước',
-                                $days === 0 => 'Dưới ' . $nextThreshold . ' ngày',
-                                $days === $nextThreshold - 1 => $days . ' ngày trước',
-                                default => 'Từ ' . $days . ' đến ' . ($nextThreshold - 1) . ' ngày trước',
-                            };
+                            if ($nextThreshold === null) {
+                                $range = 'Từ ' . $days . ' ngày trước';
+                            } elseif ($days === 0) {
+                                $range = 'Dưới ' . $nextThreshold . ' ngày';
+                            } elseif ($days === $nextThreshold - 1) {
+                                $range = $days . ' ngày trước';
+                            } else {
+                                $range = 'Từ ' . $days . ' đến ' . ($nextThreshold - 1) . ' ngày trước';
+                            }
                             $nextThreshold = $days;
                         ?>
                             <div class="policy-rate-row"><span><?= e($range) ?></span><strong><?= (float) $policy['refund_percent'] > 0 ? 'Hoàn ' . e($policy['refund_percent']) . '%' : 'Không hoàn tiền' ?></strong><?php if (!empty($policy['description'])): ?><small><?= e($policy['description']) ?></small><?php endif; ?></div>

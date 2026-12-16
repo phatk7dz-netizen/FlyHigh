@@ -22,23 +22,23 @@ $tourPhoto = client_image_url($departure['tour_image'] ?? null)
                     <fieldset class="booking-section">
                         <legend>Thông tin liên lạc</legend>
                         <div class="booking-contact-grid">
-                            <label>Họ tên <em>(*)</em><input name="contact_name" required maxlength="150" autocomplete="name" value="<?= e($contactName) ?>" placeholder="Nhập họ và tên"></label>
-                            <label>Số điện thoại <em>(*)</em><input name="contact_phone" type="tel" required maxlength="30" autocomplete="tel" value="<?= e($phone) ?>" placeholder="Ví dụ: 0901234567"></label>
-                            <label>Email <em>(*)</em><input name="contact_email" type="email" required maxlength="190" autocomplete="email" value="<?= e($email) ?>" placeholder="name@example.com"></label>
+                            <label>Họ tên <em>(*)</em><input name="contact_name" data-required aria-required="true" minlength="2" maxlength="100" autocomplete="name" value="<?= e($contactName) ?>" placeholder="Nhập họ và tên"></label>
+                            <label>Số điện thoại <em>(*)</em><input name="contact_phone" type="tel" data-required aria-required="true" maxlength="10" inputmode="numeric" autocomplete="tel" value="<?= e($phone) ?>" placeholder="Ví dụ: 0901234567"></label>
+                            <label>Email <em>(*)</em><input name="contact_email" type="email" data-required aria-required="true" maxlength="190" autocomplete="email" value="<?= e($email) ?>" placeholder="name@example.com"></label>
                         </div>
                     </fieldset>
 
                     <fieldset class="booking-section">
                         <legend>Hành khách</legend>
                         <div class="booking-count-grid">
-                            <label class="booking-count-label"><span><strong>Người lớn</strong><small>Từ 18 tuổi trở lên</small></span><input name="adult_count" type="number" required min="1" max="<?= e(min(50, (int) $departure['seats_left'])) ?>" value="<?= e($adults) ?>"></label>
-                            <label class="booking-count-label"><span><strong>Trẻ em</strong><small>Dưới 18 tuổi · áp dụng giá trẻ em</small></span><input name="child_count" type="number" required min="0" max="<?= e(min(50, (int) $departure['seats_left'])) ?>" value="<?= e($children) ?>"></label>
+                            <label class="booking-count-label"><span><strong>Người lớn</strong><small>Từ 18 tuổi trở lên</small></span><input name="adult_count" type="number" data-required aria-required="true" min="1" max="<?= e(min(50, (int) $departure['seats_left'])) ?>" value="<?= e($adults) ?>"></label>
+                            <label class="booking-count-label"><span><strong>Trẻ em</strong><small>Dưới 18 tuổi · áp dụng giá trẻ em</small></span><input name="child_count" type="number" data-required aria-required="true" min="0" max="<?= e(min(50, (int) $departure['seats_left'])) ?>" value="<?= e($children) ?>"></label>
                         </div>
                         <p class="booking-help">Chỉ cần nhập thông tin người đặt tour ở mục liên hệ. Người đặt tour sẽ là người đại diện cho cả đoàn.</p>
                     </fieldset>
 
                     <?php if ($vehicleOptions): ?>
-                        <details class="booking-section booking-optional">
+                        <details class="booking-section booking-optional"<?= array_filter($vehicleFields) ? ' open' : '' ?>>
                             <summary>Thông tin chuyến xe <small>(không bắt buộc)</small></summary>
                             <div class="booking-optional-fields">
                                 <label>Loại xe<select name="vehicle_type_id"><option value="">Không sử dụng xe đón</option><?php foreach ($vehicleOptions as $vehicle): ?><option value="<?= (int) $vehicle['id'] ?>" data-price="<?= e($vehicle['price']) ?>" data-seats="<?= (int) $vehicle['seat_count'] ?>" <?= $vehicleFields['vehicle_type_id'] === (string) $vehicle['id'] ? 'selected' : '' ?>><?= e($vehicle['name']) ?> · <?= (int) $vehicle['seat_count'] ?> chỗ · <?= e(money($vehicle['price'])) ?></option><?php endforeach; ?></select></label>

@@ -116,6 +116,70 @@ export async function browserCases({ output, base, port, test, blocked, users, p
                 await screen('guest-home', width);
             });
         }
+        await test('Browser validation blocks submit and clears inline errors after edits', async () => {
+            await viewport(390);
+            await go('/register');
+            await click('form[action="/register"] button[type=submit]');
+            assert(await evaluate("location.pathname === '/register' && document.activeElement.id === 'register-name'"));
+            assert(await evaluate("document.querySelector('#register-email').getAttribute('aria-invalid') === 'true'"));
+            await fill('#register-email', 'invalid');
+            await evaluate("document.querySelector('#register-email').blur()");
+            assert(await evaluate("document.querySelector('#register-email + .form-field-error').textContent.includes('email')"));
+            await fill('#register-email', 'valid@example.test');
+            assert(await evaluate("!document.querySelector('#register-email + .form-field-error') && !document.querySelector('#register-email').hasAttribute('aria-invalid')"));
+            await fill('#register-password', 'only-lowercase');
+            assert.equal(await evaluate("document.querySelectorAll('.password-rules .is-met').length"), 3);
+            await fill('#register-password', 'Good-Password-26');
+            assert.equal(await evaluate("document.querySelectorAll('.password-rules .is-met').length"), 5);
+            await fill('#register-password-confirmation', 'Mismatch');
+            assert(await evaluate("document.querySelector('#register-password-confirmation + .form-field-error').textContent.includes('không khớp')"));
+        });
+        await test('Server rejects browser form with validation bypassed in DevTools', async () => {
+            await go('/register');
+            await fill('#register-name', 'Nguyễn 123');
+            await fill('#register-email', 'changed-input@example.test');
+            await evaluate("HTMLFormElement.prototype.submit.call(document.querySelector('#register-name').form)");
+            await waitFor(() => evaluate("document.querySelector('.notice.error')?.textContent.includes('Họ tên cần từ 2 đến 100 ký tự')"));
+            assert.equal(await evaluate("document.querySelector('#register-email').value"), 'changed-input@example.test');
+        });
+        await test('Browser with JavaScript disabled still receives a PHP field error', async () => {
+            await go('/login');
+            await cdp('Emulation.setScriptExecutionDisabled', { value: true });
+            try {
+                await cdp('Page.navigate', { url: base + '/register' });
+                let nodeId;
+                await waitFor(async () => {
+                    const { root } = await cdp('DOM.getDocument');
+                    ({ nodeId } = await cdp('DOM.querySelector', { nodeId: root.nodeId, selector: 'form[action="/register"] button[type=submit]' }));
+                    return nodeId > 0;
+                });
+                await cdp('DOM.scrollIntoViewIfNeeded', { nodeId });
+                const { model } = await cdp('DOM.getBoxModel', { nodeId });
+                const x = (model.content[0] + model.content[2]) / 2;
+                const y = (model.content[1] + model.content[5]) / 2;
+                await cdp('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: 1 });
+                await cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 });
+                await waitFor(async () => {
+                    const { root: current } = await cdp('DOM.getDocument');
+                    const result = await cdp('DOM.querySelector', { nodeId: current.nodeId, selector: '#register-name + [data-field-error="name"]' });
+                    if (!result.nodeId) return false;
+                    const { outerHTML } = await cdp('DOM.getOuterHTML', { nodeId: result.nodeId });
+                    return outerHTML.includes('Họ tên cần từ 2 đến 100 ký tự');
+                });
+            } finally {
+                await cdp('Emulation.setScriptExecutionDisabled', { value: false });
+            }
+        });
+        await test('Browser guest can chat on a phone', async () => {
+            await viewport(390);
+            await go('/');
+            await click('.fh-chatbot__launcher');
+            await fill('#fh-chatbot-input', 'Xin chào');
+            await click('.fh-chatbot__send');
+            await waitFor(() => evaluate("document.querySelector('.fh-chatbot__messages').textContent.includes('Mình có thể giúp bạn')"));
+            await click('[data-action=close]');
+            assert(await evaluate("document.querySelector('.fh-chatbot__panel').hidden"));
+        });
         await test('Browser guest chooses departure, signs in and sees JS quote', async () => {
             assert(tour && departure, 'Fixture unavailable');
             await go('/tour/' + tour);
@@ -124,8 +188,8 @@ export async function browserCases({ output, base, port, test, blocked, users, p
             await fill('input[name=email]', users.customer);
             await fill('input[name=password]', password);
             await click('form[action="/login"] button[type=submit]');
-            await waitFor(() => evaluate(pathIs('/departures/' + departure + '/book') + " && !!document.querySelector('[data-booking-form]')"));
-            await fill('textarea[name=passengers]', 'QA Browser Adult\nQA Browser Child');
+            await waitFor(() => evaluate(pathIs('/departures/' + departure + '/book') + " && document.readyState === 'complete' && !!document.querySelector('[data-booking-form]')"));
+            await fill('input[name=child_count]', '1');
             assert.match(await evaluate("document.querySelector('output[name=estimate]').value"), /1 người lớn · 1 trẻ em/);
             for (const width of widths) { await viewport(width); await screen('customer-checkout', width); }
         });
@@ -136,20 +200,20 @@ export async function browserCases({ output, base, port, test, blocked, users, p
             const before = count();
             const fillBooking = async () => {
                 await fill('input[name=contact_phone]', '0812345678');
-                await fill('textarea[name=passengers]', 'QA reconnect passenger');
+                await fill('input[name=contact_name]', 'QA reconnect passenger');
             };
             const network = offline => cdp('Network.emulateNetworkConditions', { offline, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
             await go(path);
             await fillBooking();
             await network(true);
             try {
-                await click('[data-booking-form] button[type=submit]');
+                await click('button[form=tour-booking-form][type=submit]');
                 await waitFor(() => networkFailures.some(error => error.includes('ERR_INTERNET_DISCONNECTED')));
                 assert.equal(count(), before);
             } finally { await network(false); }
             await go(path);
             await fillBooking();
-            await click('[data-booking-form] button[type=submit]');
+            await click('button[form=tour-booking-form][type=submit]');
             await waitFor(() => evaluate("location.pathname.startsWith('/payments/') && !!document.querySelector('#payment-status')"));
             assert.equal(count(), before + 1);
         });

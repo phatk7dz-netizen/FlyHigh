@@ -15,29 +15,34 @@ $quickLinks = [
 <section class="staff-shell admin-dashboard">
     <?php require __DIR__ . '/_sidebar.php'; ?>
     <div class="staff-content dashboard-content">
-        <div class="dashboard-heading">
-            <h1>Bảng điều khiển</h1>
-            <p>Xin chào, <?= e($_SESSION['user']['name'] ?? 'Quản trị viên') ?></p>
+        <div class="staff-topbar">
+            <div><h1>Bảng điều khiển</h1><p>Xin chào, <?= e($_SESSION['user']['name'] ?? 'Quản trị viên') ?></p></div>
+            <a class="staff-primary-link" href="<?= e(base_url('/admin/bookings')) ?>">Xem danh sách đơn</a>
         </div>
 
         <section class="admin-stats" aria-label="Thống kê tổng quan">
             <article class="staff-stat-card">
+                <span class="staff-stat-icon" aria-hidden="true">♙</span>
                 <p>Khách hàng</p>
                 <strong><?= number_format((int) $stats['users'], 0, ',', '.') ?></strong>
             </article>
             <article class="staff-stat-card">
+                <span class="staff-stat-icon confirmed" aria-hidden="true">✈</span>
                 <p>Tour đang bán</p>
                 <strong><?= number_format((int) $stats['tours'], 0, ',', '.') ?></strong>
             </article>
             <article class="staff-stat-card">
+                <span class="staff-stat-icon" aria-hidden="true">#</span>
                 <p>Đơn đặt tháng này</p>
                 <strong><?= number_format((int) $stats['bookings'], 0, ',', '.') ?></strong>
             </article>
-            <article class="staff-stat-card dashboard-pending">
+            <article class="staff-stat-card">
+                <span class="staff-stat-icon pending" aria-hidden="true">…</span>
                 <p>Đơn chờ xử lý</p>
                 <strong><?= number_format((int) $stats['pending'], 0, ',', '.') ?></strong>
             </article>
             <article class="staff-stat-card dashboard-revenue">
+                <span class="staff-stat-icon paid" aria-hidden="true">₫</span>
                 <p>Doanh thu tháng này</p>
                 <strong><?= e(money($stats['revenue'])) ?></strong>
                 <small>Đã trừ tiền hoàn</small>
@@ -101,13 +106,13 @@ $quickLinks = [
             </article>
         </section>
 
-        <section class="staff-panel dashboard-shortcuts" aria-labelledby="dashboard-shortcuts-title">
+        <section class="staff-panel staff-queue-panel" aria-labelledby="dashboard-shortcuts-title">
             <div class="staff-panel-heading"><h2 id="dashboard-shortcuts-title">Truy cập nhanh</h2></div>
-            <ul>
+            <div class="staff-queue-grid">
                 <?php foreach ($quickLinks as $path => $label): ?>
-                    <li><a href="<?= e(base_url($path)) ?>"><?= e($label) ?><span aria-hidden="true">›</span></a></li>
+                    <a href="<?= e(base_url($path)) ?>"><span><?= e($label) ?></span><span aria-hidden="true">›</span></a>
                 <?php endforeach; ?>
-            </ul>
+            </div>
         </section>
     </div>
 </section>

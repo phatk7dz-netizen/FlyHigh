@@ -5,9 +5,11 @@
     <form class="client-form" method="post" action="<?= e(base_url('/forgot-password/reset')) ?>">
         <?= csrf_field() ?>
         <label for="new-password">Mật khẩu mới</label>
-        <input id="new-password" name="password" type="password" autocomplete="new-password" minlength="8" required>
+        <input id="new-password" name="password" type="password" autocomplete="new-password" data-required aria-required="true">
+        <?= form_field_error('password', '/forgot-password/reset') ?>
         <label for="confirm-new-password">Xác nhận mật khẩu mới</label>
-        <input id="confirm-new-password" name="password_confirmation" type="password" autocomplete="new-password" minlength="8" required>
+        <input id="confirm-new-password" name="password_confirmation" type="password" autocomplete="new-password" data-required aria-required="true">
+        <?= form_field_error('password_confirmation', '/forgot-password/reset') ?>
         <button class="client-btn" type="submit">Đặt lại mật khẩu</button>
     </form>
     <p><a class="client-help-link" href="<?= e(base_url('/login')) ?>">Quay lại đăng nhập</a></p>

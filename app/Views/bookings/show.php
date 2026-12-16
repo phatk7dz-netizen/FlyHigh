@@ -115,11 +115,14 @@ $canPay = in_array($booking['status'], ['pending', 'pending_confirmation', 'conf
                         <?php foreach ($booking['qr_payment_stages'] as $stage):
                             $label = $stage['type'] === 'deposit' ? 'Đặt cọc' : 'Thanh toán';
                             $percent = rtrim(rtrim(number_format($stage['percent'], 2, ',', ''), '0'), ',');
-                            $status = match ($stage['status']) {
-                                'verifying' => 'Chờ đối soát',
-                                'not_required' => 'Không cần thanh toán',
-                                default => status_label($stage['status']),
-                            };
+                            $status = $stage['status'];
+                            if ($status === 'verifying') {
+                                $status = 'Chờ đối soát';
+                            } elseif ($status === 'not_required') {
+                                $status = 'Không cần thanh toán';
+                            } else {
+                                $status = status_label($status);
+                            }
                         ?>
                             <tr data-payment-stage="<?= e($stage['type']) ?>">
                                 <th scope="row"><?= e($label . ' ' . $percent) ?>%</th>
@@ -153,7 +156,7 @@ $canPay = in_array($booking['status'], ['pending', 'pending_confirmation', 'conf
                 <form class="client-form client-profile" method="post" action="<?= e(base_url($bookingPath . '/cancel')) ?>">
                     <?= csrf_field() ?>
                     <label for="booking-cancel-reason">Lý do hủy</label>
-                    <textarea id="booking-cancel-reason" name="reason" required maxlength="1000" rows="3"></textarea>
+                    <textarea id="booking-cancel-reason" name="reason" data-required aria-required="true" maxlength="1000" rows="3"></textarea>
                     <button class="client-btn" type="submit">Gửi yêu cầu hủy</button>
                 </form>
             <?php endif; ?>
@@ -171,12 +174,12 @@ $canPay = in_array($booking['status'], ['pending', 'pending_confirmation', 'conf
                 <form class="client-form client-profile" method="post" action="<?= e(base_url($bookingPath . '/review')) ?>">
                     <?= csrf_field() ?>
                     <label for="booking-rating">Số sao</label>
-                    <select id="booking-rating" name="rating" required>
+                    <select id="booking-rating" name="rating" data-required aria-required="true">
                         <option value="">Chọn số sao</option>
                         <?php for ($star = 5; $star >= 1; $star--): ?><option value="<?= $star ?>"><?= $star ?> sao</option><?php endfor; ?>
                     </select>
                     <label for="booking-review">Nội dung</label>
-                    <textarea id="booking-review" name="content" rows="4" maxlength="2000" required></textarea>
+                    <textarea id="booking-review" name="content" rows="4" maxlength="1000" data-required aria-required="true"></textarea>
                     <button class="client-btn" type="submit">Gửi đánh giá</button>
                 </form>
             <?php endif; ?>

@@ -6,7 +6,8 @@
     <form class="client-form" method="post" action="<?= e(base_url('/forgot-password')) ?>">
         <?= csrf_field() ?>
         <label for="reset-email">Email</label>
-        <input id="reset-email" name="email" type="email" maxlength="190" autocomplete="email" placeholder="Email" required>
+        <input id="reset-email" name="email" type="email" maxlength="190" autocomplete="email" placeholder="Email" value="<?= e(form_old('email', '/forgot-password')) ?>" data-required aria-required="true">
+        <?= form_field_error('email', '/forgot-password') ?>
         <button class="client-btn" type="submit">Gửi mã xác minh</button>
     </form>
     <p><a class="client-help-link" href="<?= e(base_url('/login')) ?>">Quay lại đăng nhập</a></p>

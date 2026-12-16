@@ -15,11 +15,11 @@
             <?php if (strtolower((string) $record['status']) === 'approved' && $record['refunded_at'] === null): ?>
                 <p class="staff-warning">Chỉ ghi nhận thành công sau khi tiền hoàn thực sự được chuyển và có mã giao dịch/chứng từ. Số tiền phải khớp đề xuất.</p>
                 <form class="staff-action-form" method="post" action="<?= e(base_url('/staff/refunds/' . (int) $record['id'] . '/record')) ?>">
-                    <?= csrf_field() ?><label>Số tiền thực hoàn<input name="amount" type="number" min="0.01" step="0.01" value="<?= e(number_format((float) $record['proposed_amount'], 2, '.', '')) ?>" required></label>
-                    <label>Mã giao dịch hoàn<input name="transaction_reference" maxlength="150" required></label><label>Ghi chú / chứng từ<textarea name="note" rows="3" maxlength="5000" required></textarea></label><button class="staff-primary-button" type="submit">Ghi nhận đã hoàn tiền</button>
+                    <?= csrf_field() ?><label>Số tiền thực hoàn<input name="amount" type="number" min="0.01" max="9999999999.99" step="0.01" value="<?= e(number_format((float) $record['proposed_amount'], 2, '.', '')) ?>" data-required aria-required="true"></label>
+                    <label>Mã giao dịch hoàn<input name="transaction_reference" maxlength="150" data-required aria-required="true"></label><label>Ghi chú / chứng từ<textarea name="note" rows="3" maxlength="5000" data-required aria-required="true"></textarea></label><button class="staff-primary-button" type="submit">Ghi nhận đã hoàn tiền</button>
                 </form>
                 <details class="staff-danger-details"><summary>Ghi nhận lần chuyển thất bại</summary><form class="staff-action-form" method="post" action="<?= e(base_url('/staff/refunds/' . (int) $record['id'] . '/fail')) ?>">
-                    <?= csrf_field() ?><label>Mã giao dịch (nếu có)<input name="transaction_reference" maxlength="150"></label><label>Lý do thất bại<textarea name="reason" rows="3" maxlength="5000" required></textarea></label><button class="staff-danger-button" type="submit">Ghi nhận thất bại</button>
+                    <?= csrf_field() ?><label>Mã giao dịch (nếu có)<input name="transaction_reference" maxlength="150"></label><label>Lý do thất bại<textarea name="reason" rows="3" maxlength="5000" data-required aria-required="true"></textarea></label><button class="staff-danger-button" type="submit">Ghi nhận thất bại</button>
                 </form></details>
             <?php elseif ($record['status'] === 'pending'): ?><p class="staff-muted">Chờ quản trị viên phê duyệt đề xuất.</p>
             <?php else: ?><p class="staff-muted">Đề xuất này đã được xử lý.</p><?php endif; ?>

@@ -2,8 +2,29 @@
 $title = 'Khám phá tour';
 $clientLayout = true;
 require __DIR__ . '/../layouts/header.php';
-$activeFilters = array_filter($filters, static fn(string $key): bool => $key !== 'sort', ARRAY_FILTER_USE_KEY);
-$activeFilters = array_filter($activeFilters, static fn(string $value): bool => $value !== '');
+$activeFilters = [];
+foreach ($filters as $key => $value) {
+    if ($key !== 'sort' && $value !== '') {
+        $activeFilters[$key] = $value;
+    }
+}
+
+$filterLabels = [
+    'q' => 'Từ khóa: ',
+    'destination' => 'Điểm đến: ',
+    'min' => 'Từ ',
+    'max' => 'Đến ',
+    'departure' => 'Khởi hành ',
+];
+$destinationName = $activeFilters['destination'] ?? '';
+if ($destinationName !== '') {
+    foreach ($destinations as $destination) {
+        if ((string) $destination['id'] === $destinationName) {
+            $destinationName = $destination['name'] ?? $destinationName;
+            break;
+        }
+    }
+}
 ?>
 <section class="client-container client-section tour-finder">
     <aside class="tour-filter-panel" aria-label="Bộ lọc tìm kiếm">
@@ -39,10 +60,26 @@ $activeFilters = array_filter($activeFilters, static fn(string $value): bool => 
             <div><p class="client-eyebrow">FlyHigh · Chuyến đi đáng nhớ</p><h1>Tất cả tour du lịch</h1><p>Chọn hành trình phù hợp và bắt đầu chuyến phiêu lưu của bạn.</p></div>
             <form method="get" action="<?= e(base_url('/tours')) ?>" class="tour-sort-form">
                 <?php foreach ($activeFilters as $key => $value): ?><input type="hidden" name="<?= e($key) ?>" value="<?= e($value) ?>"><?php endforeach; ?>
-                <label for="tour-sort">Sắp xếp</label><select id="tour-sort" name="sort" onchange="this.form.submit()"><option value="date" <?= $filters['sort'] === 'date' ? 'selected' : '' ?>>Khởi hành gần nhất</option><option value="price-asc" <?= $filters['sort'] === 'price-asc' ? 'selected' : '' ?>>Giá thấp nhất</option><option value="price-desc" <?= $filters['sort'] === 'price-desc' ? 'selected' : '' ?>>Giá cao nhất</option></select>
+                <label for="tour-sort">Sắp xếp</label><select id="tour-sort" name="sort" onchange="this.form.requestSubmit()"><option value="date" <?= $filters['sort'] === 'date' ? 'selected' : '' ?>>Khởi hành gần nhất</option><option value="price-asc" <?= $filters['sort'] === 'price-asc' ? 'selected' : '' ?>>Giá thấp nhất</option><option value="price-desc" <?= $filters['sort'] === 'price-desc' ? 'selected' : '' ?>>Giá cao nhất</option></select>
             </form>
         </header>
-        <?php if ($activeFilters): ?><div class="tour-active-filters"><span>Đang lọc:</span><?php foreach ($activeFilters as $key => $value): ?><span class="tour-filter-chip"><?= e(match ($key) { 'q' => 'Từ khóa: ' . $value, 'destination' => 'Điểm đến: ' . (array_values(array_filter($destinations, static fn(array $d): bool => (string) $d['id'] === $value))[0]['name'] ?? $value), 'min' => 'Từ ' . number_format((int) $value) . 'đ', 'max' => 'Đến ' . number_format((int) $value) . 'đ', 'days' => $value . ' ngày', 'departure' => 'Khởi hành ' . $value, 'guests' => $value . ' khách', default => $value }) ?></span><?php endforeach; ?><a href="<?= e(base_url('/tours')) ?>">Xóa tất cả</a></div><?php endif; ?>
+        <?php if ($activeFilters): ?>
+            <div class="tour-active-filters"><span>Đang lọc:</span>
+                <?php foreach ($activeFilters as $key => $value):
+                    $label = $filterLabels[$key] ?? '';
+                    if ($key === 'destination') {
+                        $value = $destinationName;
+                    } elseif ($key === 'min' || $key === 'max') {
+                        $value = number_format((int) $value) . 'đ';
+                    } elseif ($key === 'days') {
+                        $value .= ' ngày';
+                    } elseif ($key === 'guests') {
+                        $value .= ' khách';
+                    }
+                ?><span class="tour-filter-chip"><?= e($label . $value) ?></span><?php endforeach; ?>
+                <a href="<?= e(base_url('/tours')) ?>">Xóa tất cả</a>
+            </div>
+        <?php endif; ?>
         <?php if ($filterError !== null): ?><p class="notice error" role="alert"><?= e($filterError) ?></p>
         <?php elseif ($tours): ?><p class="tour-count">Tìm thấy <strong><?= (int) $count ?></strong> tour phù hợp</p><?php require __DIR__ . '/client-cards.php'; ?>
             <?php if ($pageCount > 1): ?><nav class="client-pagination" aria-label="Trang danh sách tour"><?php if ($page > 1): ?><a class="client-btn client-btn-outline" href="<?= e(base_url('/tours?' . http_build_query($activeFilters + ['sort' => $filters['sort'], 'page' => $page - 1]))) ?>">Trang trước</a><?php endif; ?><span>Trang <?= (int) $page ?> / <?= (int) $pageCount ?></span><?php if ($page < $pageCount): ?><a class="client-btn client-btn-outline" href="<?= e(base_url('/tours?' . http_build_query($activeFilters + ['sort' => $filters['sort'], 'page' => $page + 1]))) ?>">Trang sau</a><?php endif; ?></nav><?php endif; ?>

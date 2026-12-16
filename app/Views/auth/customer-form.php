@@ -22,22 +22,27 @@ require __DIR__ . '/../layouts/header.php';
             <?= csrf_field() ?>
             <?php if ($isRegistration): ?>
                 <label for="register-name">Họ và tên</label>
-                <input id="register-name" name="name" autocomplete="name" maxlength="150" placeholder="Nhập họ và tên" required>
+                <input id="register-name" name="name" autocomplete="name" minlength="2" maxlength="100" placeholder="Nhập họ và tên" value="<?= e(form_old('name', '/register')) ?>" data-required aria-required="true">
+                <?= form_field_error('name', '/register') ?>
             <?php endif; ?>
             <label for="<?= e($entry) ?>-email">Email</label>
-            <input id="<?= e($entry) ?>-email" type="email" name="email" autocomplete="email" maxlength="190" placeholder="ban@example.com" required>
+            <input id="<?= e($entry) ?>-email" type="email" name="email" autocomplete="email" maxlength="190" placeholder="ban@example.com" value="<?= e(form_old('email', '/' . $entry)) ?>" data-required aria-required="true">
+            <?= form_field_error('email', '/' . $entry) ?>
             <?php if ($isRegistration): ?>
                 <label for="register-phone">Số điện thoại <small>(không bắt buộc)</small></label>
-                <input id="register-phone" type="tel" name="phone" autocomplete="tel" maxlength="30" placeholder="Nhập số điện thoại">
+                <input id="register-phone" type="tel" name="phone" autocomplete="tel" maxlength="10" inputmode="numeric" placeholder="Nhập số điện thoại" value="<?= e(form_old('phone', '/register')) ?>">
+                <?= form_field_error('phone', '/register') ?>
             <?php endif; ?>
             <label for="<?= e($entry) ?>-password">Mật khẩu</label>
             <div class="client-password-field">
-                <input id="<?= e($entry) ?>-password" type="password" name="password" autocomplete="<?= $isRegistration ? 'new-password' : 'current-password' ?>" <?= $isRegistration ? 'minlength="8" maxlength="72" placeholder="Tối thiểu 8 ký tự"' : 'placeholder="Nhập mật khẩu"' ?> required>
+                <input id="<?= e($entry) ?>-password" type="password" name="password" autocomplete="<?= $isRegistration ? 'new-password' : 'current-password' ?>" <?= $isRegistration ? 'placeholder="Từ 8 đến 64 ký tự"' : 'placeholder="Nhập mật khẩu"' ?> data-required aria-required="true">
                 <button type="button" class="client-password-toggle" data-password-toggle aria-controls="<?= e($entry) ?>-password" aria-pressed="false" hidden>Hiện</button>
             </div>
+            <?= form_field_error('password', '/' . $entry) ?>
             <?php if ($isRegistration): ?>
                 <label for="register-password-confirmation">Xác nhận mật khẩu</label>
-                <input id="register-password-confirmation" type="password" name="password_confirmation" autocomplete="new-password" minlength="8" maxlength="72" placeholder="Nhập lại mật khẩu" required>
+                <input id="register-password-confirmation" type="password" name="password_confirmation" autocomplete="new-password" placeholder="Nhập lại mật khẩu" data-required aria-required="true">
+                <?= form_field_error('password_confirmation', '/register') ?>
             <?php else: ?>
                 <a class="client-help-link" href="<?= e(base_url('/forgot-password')) ?>">Quên mật khẩu?</a>
             <?php endif; ?>

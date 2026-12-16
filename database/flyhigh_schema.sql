@@ -45,7 +45,7 @@ CREATE TABLE IF NOT EXISTS `tours` (
   `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   `category_id` INT UNSIGNED NOT NULL,
   `destination_id` INT UNSIGNED NOT NULL,
-  `name` VARCHAR(200) NOT NULL,
+  `name` VARCHAR(255) NOT NULL,
   `duration_days` SMALLINT UNSIGNED NOT NULL DEFAULT 1,
   `description` TEXT NULL,
   `included_services` TEXT NULL,

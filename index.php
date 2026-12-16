@@ -18,11 +18,20 @@ $path = rtrim($path, '/') ?: '/';
 $section = explode('/', ltrim($path, '/'), 2)[0];
 define('FLYHIGH_PORTAL', in_array($section, ['admin', 'staff'], true) ? $section : 'customer');
 
-[$sessionName, $sessionPath] = match (FLYHIGH_PORTAL) {
-    'admin' => ['FlyHighAdmin', $basePath . '/admin'],
-    'staff' => ['FlyHighStaff', $basePath . '/staff'],
-    default => ['FlyHighCustomer', $basePath . '/'],
-};
+// Mỗi khu vực có cookie riêng để có thể đăng nhập nhiều vai trò cùng lúc.
+switch (FLYHIGH_PORTAL) {
+    case 'admin':
+        $sessionName = 'FlyHighAdmin';
+        $sessionPath = $basePath . '/admin';
+        break;
+    case 'staff':
+        $sessionName = 'FlyHighStaff';
+        $sessionPath = $basePath . '/staff';
+        break;
+    default:
+        $sessionName = 'FlyHighCustomer';
+        $sessionPath = $basePath . '/';
+}
 $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
     || (int) ($_SERVER['SERVER_PORT'] ?? 80) === 443;
 session_name($sessionName);
@@ -45,20 +54,26 @@ $_SESSION['_portal'] = FLYHIGH_PORTAL;
 require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/app/Helpers/helpers.php';
 foreach (glob(__DIR__ . '/app/Middleware/*.php') ?: [] as $file) require_once $file;
-require_once __DIR__ . '/app/Controllers/ModuleController.php';
 foreach (glob(__DIR__ . '/app/Controllers/*.php') as $file) {
     require_once $file;
 }
 
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
-foreach (require __DIR__ . '/routes/web.php' as [$verb, $pattern, $handler]) {
+foreach (require __DIR__ . '/routes/web.php' as $route) {
+    [$verb, $pattern, $handler] = $route;
     $regex = '#^' . preg_replace('#\{[^/]+\}#', '([^/]+)', $pattern) . '/?$#';
     if ($verb !== $method || !preg_match($regex, $path, $matches)) continue;
-    [$class, $action] = explode('@', $handler, 2);
     array_shift($matches);
-    (new $class)->{$action}(...array_map('urldecode', $matches));
+    $arguments = [];
+    if (isset($route[3])) {
+        $arguments[] = $route[3];
+    }
+    foreach ($matches as $match) {
+        $arguments[] = urldecode($match);
+    }
+    $handler(...$arguments);
     exit;
 }
 
-(new ErrorController())->notFound();
+error_controller_not_found();

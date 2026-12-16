@@ -12,7 +12,8 @@
         <form class="client-form" method="post" action="<?= e(base_url('/register/verify')) ?>">
             <?= csrf_field() ?>
             <label for="registration-otp">Mã OTP gồm 6 chữ số</label>
-            <input class="client-otp-input" id="registration-otp" name="otp" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="000000" required>
+            <input class="client-otp-input" id="registration-otp" name="otp" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="000000" data-required aria-required="true">
+            <?= form_field_error('otp', '/register/verify') ?>
             <button class="client-btn" type="submit">Xác nhận</button>
         </form>
     <?php endif; ?>
