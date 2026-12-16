@@ -11,5 +11,9 @@
     </div>
     <div class="container footer-bottom"><span>© <?= date('Y') ?> FlyHigh. All rights reserved.</span><span>Du lịch có trách nhiệm, trải nghiệm đáng nhớ.</span></div>
 </footer>
+<?php if (!empty($chatbotEnabled)): ?>
+    <?php require __DIR__ . '/../partials/chatbot.php'; ?>
+    <script defer src="<?= $asset('js/chatbot.js') ?>?v=20261216-2"></script>
+<?php endif; ?>
 </body>
 </html>

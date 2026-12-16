@@ -5,7 +5,23 @@ $asset = static fn (string $path): string => $escape(ASSET_URL . '/' . $path);
 $money = static fn ($amount): string => number_format((float) $amount, 0, ',', '.') . ' đ';
 $imageUrl = static fn (?string $image): string => $image && preg_match('~^https?://~i', $image) ? $escape($image) : $asset('images/' . ($image ?: 'halong.jpg'));
 $formatDate = static fn (string $date): string => date('d/m/Y', strtotime($date));
-$currentPath = $path ?? '/';
+require_once __DIR__ . '/../../Services/ChatConfig.php';
+$requestPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+$basePath = rtrim(BASE_URL, '/');
+if ($basePath !== '' && $requestPath === $basePath) {
+    $requestPath = '/';
+} elseif ($basePath !== '' && str_starts_with($requestPath, $basePath . '/')) {
+    $requestPath = substr($requestPath, strlen($basePath));
+}
+$currentPath = rtrim($requestPath, '/') ?: '/';
+$chatbotRole = strtolower((string) ($_SESSION['user']['role'] ?? ''));
+$chatbotAuthPage = preg_match('#^/(?:login|register|verify-email|forgot-password(?:/verify)?|reset-password|auth(?:/|$))#', $currentPath) === 1;
+$chatbotAdminPage = str_starts_with($currentPath, '/admin');
+$chatbotGuestPage = preg_match('#^/(?:|tours(?:/\d+)?|destinations|articles(?:/\d+)?|reviews|policies)$#', $currentPath) === 1;
+$chatbotEnabled = (new ChatConfig())->isEnabled()
+    && !$chatbotAuthPage
+    && !$chatbotAdminPage
+    && (isset($_SESSION['user']) ? $chatbotRole === 'customer' : $chatbotGuestPage);
 $navigation = [
     '/' => 'Trang chủ',
     '/tours' => 'Khám phá tour',
@@ -22,7 +38,8 @@ $navigation = [
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= $escape($pageTitle ?? 'Du lịch và khám phá') ?> | FlyHigh</title>
     <link rel="stylesheet" href="<?= $asset('css/style.css') ?>?v=20261206-1">
-    <?php if (strpos($currentPath, '/admin') !== 0): ?><link rel="stylesheet" href="<?= $asset('css/client-polish.css') ?>?v=20261206-11"><?php endif; ?>
+    <?php if (strpos($currentPath, '/admin') !== 0): ?><link rel="stylesheet" href="<?= $asset('css/client-polish.css') ?>?v=20261206-12"><?php endif; ?>
+    <?php if ($chatbotEnabled): ?><link rel="stylesheet" href="<?= $asset('css/chatbot.css') ?>?v=20261216-2"><?php endif; ?>
     <script defer src="<?= $asset('js/main.js') ?>?v=20261206-7"></script>
 </head>
 <body data-page="<?= $escape($currentPath) ?>" data-image-fallback="<?= $asset('images/halong.jpg') ?>">

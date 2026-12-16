@@ -43,6 +43,23 @@
         window.setInterval(updateCountdown, 1000);
     }
 
+    document.querySelectorAll('[data-resend-cooldown]').forEach(button => {
+        const deadline = Date.now() + Math.max(0, Number(button.dataset.resendSeconds || 0)) * 1000;
+        const label = button.dataset.resendLabel || button.textContent.trim();
+        let timer = null;
+        const updateResend = () => {
+            const seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+            button.disabled = seconds > 0 || button.dataset.sendLimitReached === 'true';
+            button.textContent = seconds > 0 ? `${label} sau ${seconds} giây` : label;
+            if (seconds <= 0 && timer !== null) {
+                window.clearInterval(timer);
+                timer = null;
+            }
+        };
+        updateResend();
+        if (deadline > Date.now()) timer = window.setInterval(updateResend, 1000);
+    });
+
     const bookingForm = document.querySelector('[data-booking-form]');
     if (bookingForm) {
         const adultCount = bookingForm.querySelector('[name="adult_count"]');

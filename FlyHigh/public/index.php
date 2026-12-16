@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../app/Controllers/HomeController.php';
 require_once __DIR__ . '/../app/Controllers/TourController.php';
 require_once __DIR__ . '/../app/Controllers/AuthController.php';
+require_once __DIR__ . '/../app/Controllers/GoogleAuthController.php';
 require_once __DIR__ . '/../app/Controllers/ContentController.php';
 require_once __DIR__ . '/../app/Helpers/helpers.php';
 require_once __DIR__ . '/../app/Middleware/AuthMiddleware.php';
@@ -12,6 +13,7 @@ require_once __DIR__ . '/../app/Controllers/ClientController.php';
 require_once __DIR__ . '/../app/Controllers/PaymentController.php';
 require_once __DIR__ . '/../app/Controllers/SupportController.php';
 require_once __DIR__ . '/../app/Controllers/ReviewController.php';
+require_once __DIR__ . '/../app/Controllers/ChatController.php';
 require_once __DIR__ . '/../app/Controllers/AdminController.php';
 require_once __DIR__ . '/../app/Middleware/RoleMiddleware.php';
 

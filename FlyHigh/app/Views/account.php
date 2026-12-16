@@ -4,6 +4,21 @@
     <h1>Thông tin cá nhân</h1>
     <?php if ($message = flash('success')): ?><p role="status"><?= e($message) ?></p><?php endif; ?>
     <?php if ($message = flash('error')): ?><p role="alert"><?= e($message) ?></p><?php endif; ?>
+    <section class="account-google-link" aria-labelledby="google-link-title">
+        <h2 id="google-link-title">Tài khoản Google</h2>
+        <?php if (empty($account['google_oauth_available'])): ?>
+            <p>Chức năng liên kết Google chưa sẵn sàng cho cơ sở dữ liệu hiện tại.</p>
+        <?php elseif (!empty($account['google_id'])): ?>
+            <p role="status">Tài khoản Google đã được liên kết.</p>
+        <?php else: ?>
+            <p>Để liên kết an toàn, hãy xác nhận mật khẩu FlyHigh. Email Google đã xác minh phải trùng với email tài khoản này.</p>
+            <form method="post" action="<?= e(base_url('/account/google/link')) ?>">
+                <?= csrf_field() ?>
+                <label>Mật khẩu FlyHigh hiện tại<input type="password" name="current_password" autocomplete="current-password" maxlength="4096" required></label>
+                <button class="btn outline" type="submit">Xác thực và liên kết Google</button>
+            </form>
+        <?php endif; ?>
+    </section>
     <form method="post" action="<?= e(base_url('/account')) ?>">
         <?= csrf_field() ?>
         <label>Họ và tên<input name="full_name" maxlength="150" required value="<?= e($account['full_name']) ?>"></label>

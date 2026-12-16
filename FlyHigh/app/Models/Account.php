@@ -7,9 +7,21 @@ final class Account
 
     public function find(int $id): ?array
     {
-        $query = $this->db->prepare('SELECT full_name, email, phone, birth_date, gender, address FROM users WHERE id = ?');
+        $googleColumn = $this->db->prepare(
+            "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'google_id'"
+        );
+        $googleColumn->execute();
+        $hasGoogleColumn = (int) $googleColumn->fetchColumn() === 1;
+        $query = $this->db->prepare(
+            'SELECT full_name, email, phone, birth_date, gender, address'
+            . ($hasGoogleColumn ? ', google_id' : ', NULL AS google_id')
+            . ' FROM users WHERE id = ?'
+        );
         $query->execute([$id]);
-        return $query->fetch() ?: null;
+        $account = $query->fetch() ?: null;
+        if ($account !== null) $account['google_oauth_available'] = $hasGoogleColumn;
+        return $account;
     }
 
     public function update(int $id, string $name, string $phone, string $address, ?string $birthDate = null, ?string $gender = null): void

@@ -27,15 +27,18 @@ CREATE TABLE IF NOT EXISTS `users` (
   `role_id` INT UNSIGNED NOT NULL,
   `full_name` VARCHAR(150) NOT NULL,
   `email` VARCHAR(190) NOT NULL UNIQUE,
-  `password` VARCHAR(255) NOT NULL,
+  `password` VARCHAR(255) NULL,
+  `google_id` VARCHAR(255) CHARACTER SET ascii COLLATE ascii_bin NULL,
   `birth_date` DATE NULL,
   `gender` VARCHAR(30) NULL,
   `address` VARCHAR(255) NULL,
   `status` VARCHAR(30) NOT NULL DEFAULT 'active',
   `email_verified_at` DATETIME NULL,
+  `avatar_url` VARCHAR(512) NULL,
   `phone` VARCHAR(30) NULL,
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY `uq_users_google_id` (`google_id`),
   CONSTRAINT `fk_users_role` FOREIGN KEY (`role_id`) REFERENCES `roles` (`id`)
 ) ENGINE=InnoDB;
 
@@ -285,6 +288,63 @@ CREATE TABLE IF NOT EXISTS `email_otps` (
   `used_at` DATETIME NULL,
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT `fk_otps_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- Unverified signups are stored here; no users row is created before email verification.
+CREATE TABLE IF NOT EXISTS `registration_otps` (
+  `id` BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  `full_name` VARCHAR(150) NOT NULL,
+  `email` VARCHAR(190) NOT NULL UNIQUE,
+  `phone` VARCHAR(30) NULL,
+  `password_hash` VARCHAR(255) NOT NULL,
+  `otp_hash` VARCHAR(255) NOT NULL,
+  `expires_at` DATETIME NOT NULL,
+  `resend_available_at` DATETIME NOT NULL,
+  `attempts` TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  `used_at` DATETIME NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  KEY `idx_registration_otps_expiry` (`expires_at`)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS `registration_otp_send_logs` (
+  `id` BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  `registration_otp_id` BIGINT UNSIGNED NOT NULL,
+  `sent_at` DATETIME NOT NULL,
+  UNIQUE KEY `uq_registration_otp_send_time` (`registration_otp_id`, `sent_at`),
+  CONSTRAINT `fk_registration_otp_send_logs_otp` FOREIGN KEY (`registration_otp_id`)
+    REFERENCES `registration_otps` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- Password reset requests are separate from registration OTPs and legacy email_otps.
+CREATE TABLE IF NOT EXISTS `password_reset_otps` (
+  `id` BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  `user_id` INT UNSIGNED NOT NULL,
+  `otp_hash` VARCHAR(255) NOT NULL,
+  `expires_at` DATETIME NOT NULL,
+  `resend_available_at` DATETIME NOT NULL,
+  `attempts` TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  `otp_used_at` DATETIME NULL,
+  `reset_token_hash` CHAR(64) NULL,
+  `reset_session_hash` CHAR(64) NULL,
+  `reset_expires_at` DATETIME NULL,
+  `completed_at` DATETIME NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY `user_id` (`user_id`),
+  KEY `idx_password_reset_otps_expiry` (`expires_at`),
+  CONSTRAINT `fk_password_reset_otps_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS `password_reset_otp_send_logs` (
+  `id` BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  `user_id` INT UNSIGNED NOT NULL,
+  `ip_address` VARBINARY(16) NOT NULL,
+  `sent_at` DATETIME NOT NULL,
+  KEY `idx_password_reset_send_ip_time` (`ip_address`, `sent_at`),
+  KEY `idx_password_reset_send_time` (`sent_at`),
+  KEY `idx_password_reset_send_user_time` (`user_id`, `sent_at`),
+  CONSTRAINT `fk_password_reset_send_logs_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS `user_preferences` (
